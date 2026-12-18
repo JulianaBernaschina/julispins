@@ -540,21 +540,6 @@
           <div class="drop-icon">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#77716b" stroke-width="1.8"><path d="M12 16V5M7 10l5-5 5 5"/><path d="M5 20h14"/></svg>
           </div>
-          <div class="modal-backdrop" id="worker-modal">
-            <div class="modal" role="dialog" aria-modal="true" aria-labelledby="worker-title">
-              <div class="modal-head"><h2 id="worker-title">Conectar fotos y mensajes</h2><button class="close-button" id="close-worker-settings" type="button" aria-label="Cerrar">×</button></div>
-              <div class="field full worker-field">
-                <label for="worker-url">URL base de tu Worker</label>
-                <input id="worker-url" type="url" placeholder="https://tu-worker.tu-subdominio.workers.dev">
-              </div>
-              <p class="source-help">La página consultará /info y /latest cada 5 segundos. El Worker debe permitir CORS y devolver la foto como imagen. Cada foto nueva se guardará en esta galería de este navegador.</p>
-              <p class="source-help" id="worker-status" aria-live="polite"></p>
-              <div class="modal-footer">
-                <button class="secondary-button" id="disconnect-worker" type="button">Desconectar</button>
-                <button class="save-button" id="save-worker-settings" type="button">Conectar</button>
-              </div>
-            </div>
-          </div>
           <strong>Arrastra tu contenido aquí</strong>
           <span>Imágenes y videos · hasta 25 MB</span>
           <button class="browse-button" id="browse" type="button">Elegir archivos</button>
@@ -569,6 +554,21 @@
         <div class="field"><label for="note-input">Nota</label><input id="note-input" type="text" placeholder="Opcional"></div>
       </div>
       <div class="modal-footer"><button class="secondary-button" id="cancel-upload" type="button">Cancelar</button><button class="save-button" id="save-upload" type="button" disabled>Agregar a la galería</button></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="worker-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="worker-title">
+      <div class="modal-head"><h2 id="worker-title">Conectar fotos y mensajes</h2><button class="close-button" id="close-worker-settings" type="button" aria-label="Cerrar">×</button></div>
+      <div class="field full worker-field">
+        <label for="worker-url">URL base de tu Worker</label>
+        <input id="worker-url" type="url" placeholder="https://tu-worker.tu-subdominio.workers.dev">
+      </div>
+      <p class="source-help">La página consultará /info y /latest cada 5 segundos. El Worker debe permitir CORS y devolver la foto como imagen. Cada foto nueva se guardará en esta galería de este navegador.</p>
+      <p class="source-help" id="worker-status" aria-live="polite"></p>
+      <div class="modal-footer">
+        <button class="secondary-button" id="disconnect-worker" type="button">Desconectar</button>
+        <button class="save-button" id="save-worker-settings" type="button">Conectar</button>
+      </div>
     </div>
   </div>
   <div class="toast" id="toast"></div>
@@ -1127,13 +1127,13 @@
           return;
         }
       }
-      setWorkerConnection(value);
-      workerModal.classList.remove("open");
+      if (setWorkerConnection(value)) workerModal.classList.remove("open");
     });
     document.querySelector("#disconnect-worker").addEventListener("click", () => {
-      setWorkerConnection("");
-      workerUrlInput.value = "";
-      workerModal.classList.remove("open");
+      if (setWorkerConnection("")) {
+        workerUrlInput.value = "";
+        workerModal.classList.remove("open");
+      }
     });
     document.querySelector("#sector-mode").addEventListener("change", event => {
       sectorMode = event.target.value;
