@@ -9,22 +9,46 @@
       --ink: #252321;
       --muted: #85807a;
       --line: #ece9e4;
-      --paper: #fbfaf7;
+      --paper: #2a2a2a;
+      --page-text: #f5f2ee;
+      --sector-heading: #d5d0ca;
+      --empty-copy: #d0cbc4;
+      --thread-color: rgba(255,255,255,.25);
+      --empty-icon-bg: #242424;
       --cream: #f4f1eb;
       --accent: #cf6f45;
+    }
+    body.day-mode {
+      --paper: #f4f1eb;
+      --page-text: var(--ink);
+      --sector-heading: #665f58;
+      --empty-copy: var(--muted);
+      --thread-color: rgba(92,82,72,.28);
+      --empty-icon-bg: #efede7;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
-      color: var(--ink);
+      color: var(--page-text);
       background: var(--paper);
       font-family: Inter, "Helvetica Neue", Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
+      transition: background-color .25s, color .25s;
     }
     button, input { font: inherit; }
     button { cursor: pointer; }
     .app { height: 100vh; overflow: hidden; }
+    .brand-logo {
+      position: fixed;
+      top: 20px;
+      left: 24px;
+      z-index: 25;
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+      pointer-events: none;
+    }
 
     .heading-row { display: flex; align-items: end; margin-bottom: 22px; }
     h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(34px, 4vw, 48px); font-weight: 500; letter-spacing: -2.2px; }
@@ -117,14 +141,23 @@
       line-height: 1;
       box-shadow: 0 8px 28px rgba(58,50,43,.18);
     }
+    .theme-toggle {
+      width: 40px;
+      height: 40px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(255,255,255,.9);
+      color: #292623;
+      font-size: 17px;
+      box-shadow: 0 8px 28px rgba(58,50,43,.12);
+    }
     .gallery {
       position: relative;
       width: 100vw;
       height: 100vh;
       overflow: hidden;
-      background:
-        radial-gradient(circle at 50% 48%, rgba(255,255,255,.9) 0, rgba(255,255,255,.3) 22%, transparent 46%),
-        linear-gradient(145deg, #f7f5ef, #ebe7df);
+      background: var(--paper);
+      transition: background-color .25s;
       perspective: 1100px;
       perspective-origin: 50% 42%;
       cursor: grab;
@@ -132,7 +165,7 @@
     }
     .gallery.pinterest {
       overflow-y: auto;
-      padding: 22px 18px 90px;
+      padding: 120px 18px 90px;
       perspective: none;
       cursor: default;
       user-select: auto;
@@ -148,7 +181,7 @@
       align-items: center;
       gap: 9px;
       margin: 0 0 12px;
-      color: #665f58;
+      color: var(--sector-heading);
       font-size: 12px;
       font-weight: 800;
       letter-spacing: .45px;
@@ -212,7 +245,7 @@
     }
     .thread-layer path {
       fill: none;
-      stroke: rgba(92,82,72,.28);
+      stroke: var(--thread-color);
       stroke-width: 1.2;
       vector-effect: non-scaling-stroke;
     }
@@ -358,11 +391,11 @@
       min-height: 420px;
       place-items: center;
       text-align: center;
-      color: var(--muted);
+      color: var(--empty-copy);
     }
     .empty.show { display: grid; }
     .empty-box { max-width: 360px; }
-    .empty-icon { width: 68px; height: 68px; margin: 0 auto 16px; display: grid; place-items: center; border-radius: 50%; background: #efede7; }
+    .empty-icon { width: 68px; height: 68px; margin: 0 auto 16px; display: grid; place-items: center; border-radius: 50%; background: var(--empty-icon-bg); color: var(--page-text); }
 
     .modal-backdrop {
       position: fixed;
@@ -456,6 +489,7 @@
       .map-controls .sector-control > span { display: none; }
       .map-controls .sector-control select { width: 92px; padding-left: 9px; padding-right: 20px; }
       .map-add { width: 36px; height: 36px; }
+      .theme-toggle { width: 34px; height: 34px; }
       .view-switch { left: 12px; bottom: 12px; }
       .view-switch button { padding: 0 7px; font-size: 10px; }
       .lightbox { padding: 54px 12px 78px; }
@@ -466,6 +500,7 @@
   </style>
 </head>
 <body>
+  <img class="brand-logo" src="juli-02.png" alt="Juli">
   <div class="app">
     <section class="gallery" id="gallery"></section>
     <section class="empty" id="empty"><div class="empty-box"><div class="empty-icon">✦</div><strong>Aún no hay contenido aquí</strong><p>Usa el botón + para subir inspiración.</p></div></section>
@@ -483,6 +518,7 @@
         <option value="color">Color</option>
       </select>
     </label>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Cambiar a modo día" aria-pressed="true" title="Cambiar a modo día">☀</button>
     <button class="map-add" id="open-upload" type="button" aria-label="Subir contenido">+</button>
   </div>
 
@@ -545,6 +581,22 @@
     const lightbox = document.querySelector("#lightbox");
     const lightboxContent = document.querySelector("#lightbox-content");
     const lightboxCaption = document.querySelector("#lightbox-caption");
+    const themeToggle = document.querySelector("#theme-toggle");
+    const storedTheme = localStorage.getItem("gallery-theme");
+    if (storedTheme === "day") document.body.classList.add("day-mode");
+    function updateThemeToggle() {
+      const isDay = document.body.classList.contains("day-mode");
+      themeToggle.textContent = isDay ? "☾" : "☀";
+      themeToggle.setAttribute("aria-label", isDay ? "Cambiar a modo noche" : "Cambiar a modo día");
+      themeToggle.setAttribute("title", isDay ? "Cambiar a modo noche" : "Cambiar a modo día");
+      themeToggle.setAttribute("aria-pressed", String(!isDay));
+    }
+    updateThemeToggle();
+    themeToggle.addEventListener("click", () => {
+      const isDay = document.body.classList.toggle("day-mode");
+      localStorage.setItem("gallery-theme", isDay ? "day" : "night");
+      updateThemeToggle();
+    });
 
     categories.forEach(c => {
       const option = document.createElement("option");
