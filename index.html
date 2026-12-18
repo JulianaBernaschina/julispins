@@ -733,7 +733,12 @@
         const infoResponse = await fetch(`${workerUrl}/info`, { cache: "no-store" });
         if (!infoResponse.ok) throw new Error(`Worker /info respondió ${infoResponse.status}`);
         const info = await infoResponse.json();
-        if (info.time === undefined || info.time === null || String(info.time).length > 100) {
+        if (info.time === undefined || info.time === null || info.time === "") {
+          workerErrorShown = false;
+          document.querySelector("#worker-status").textContent = "Conectado · esperando la primera foto";
+          return;
+        }
+        if (String(info.time).length > 100) {
           throw new Error("La respuesta /info no contiene un time válido");
         }
         workerErrorShown = false;
