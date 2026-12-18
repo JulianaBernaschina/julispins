@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Digital Jewelry</title>
+<title data-i18n="pageTitle">Digital Jewelry</title>
 <style>
   :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
   * { box-sizing: border-box; }
@@ -42,29 +42,33 @@
 </style>
 </head>
 <body>
-<div id="stage" aria-label="Interactive 3D digital jewelry"></div>
-<nav class="selector" aria-label="Choose jewelry concept">
-  <button type="button" data-concept="pendant" aria-pressed="true">Wire-wrapped pendant</button>
-  <button type="button" data-concept="bag-charm" aria-pressed="false">Norigae bag charm</button>
+<div id="stage" data-i18n-aria-label="stageLabel" aria-label="Interactive 3D digital jewelry"></div>
+<nav class="selector" data-i18n-aria-label="conceptLabel" aria-label="Choose jewelry concept">
+  <button type="button" data-concept="pendant" data-i18n="pendant" aria-pressed="true">Wire-wrapped pendant</button>
+  <button type="button" data-concept="bag-charm" data-i18n="bagCharm" aria-pressed="false">Norigae bag charm</button>
 </nav>
-<section class="panel" id="properties" aria-label="Visualizer properties" hidden>
-  <div class="panel-head"><h1>Visualizer settings</h1><button id="close-panel" type="button" aria-label="Close settings">×</button></div>
-  <fieldset><legend>Screen pattern</legend><div class="options">
-    <button type="button" data-pattern="filigree" aria-pressed="true">Filigree</button>
-    <button type="button" data-pattern="spectrum" aria-pressed="false">Spectrum</button>
-    <button type="button" data-pattern="rings" aria-pressed="false">Rings</button>
+<section class="panel" id="properties" data-i18n-aria-label="settingsLabel" aria-label="Visualizer properties" hidden>
+  <div class="panel-head"><h1 data-i18n="settingsTitle">Visualizer settings</h1><button id="close-panel" type="button" data-i18n-aria-label="closeSettings" aria-label="Close settings">×</button></div>
+  <fieldset><legend data-i18n="language">Language</legend><div class="options">
+    <button type="button" data-language="en" aria-pressed="true">English</button>
+    <button type="button" data-language="es" aria-pressed="false">Español</button>
   </div></fieldset>
-  <fieldset><legend>Frame metal</legend><div class="options">
-    <button type="button" data-metal="silver" aria-pressed="true">Silver</button>
-    <button type="button" data-metal="gold" aria-pressed="false">Gold</button>
+  <fieldset><legend data-i18n="patternLabel">Screen pattern</legend><div class="options">
+    <button type="button" data-pattern="filigree" data-i18n="filigree" aria-pressed="true">Filigree</button>
+    <button type="button" data-pattern="spectrum" data-i18n="spectrum" aria-pressed="false">Spectrum</button>
+    <button type="button" data-pattern="rings" data-i18n="rings" aria-pressed="false">Rings</button>
   </div></fieldset>
-  <fieldset><legend>Sound</legend><div class="sound-row">
-    <button id="load-track" type="button">Load a track</button><input id="track-file" type="file" accept="audio/*">
-    <button id="play-track" type="button">Play</button><span id="sound-status">Simulated · 124 BPM</span>
+  <fieldset><legend data-i18n="metalLabel">Frame metal</legend><div class="options">
+    <button type="button" data-metal="silver" data-i18n="silver" aria-pressed="true">Silver</button>
+    <button type="button" data-metal="gold" data-i18n="gold" aria-pressed="false">Gold</button>
   </div></fieldset>
-  <fieldset><legend>Motion</legend><div class="checks">
-    <label><input id="auto-rotate" type="checkbox" checked> Auto-rotate</label>
-    <label><input id="swing" type="checkbox"> Swing</label>
+  <fieldset><legend data-i18n="soundLabel">Sound</legend><div class="sound-row">
+    <button id="load-track" type="button" data-i18n="loadTrack">Load a track</button><input id="track-file" type="file" accept="audio/*">
+    <button id="play-track" type="button" data-i18n="play">Play</button><span id="sound-status">Simulated · 124 BPM</span>
+  </div></fieldset>
+  <fieldset><legend data-i18n="motionLabel">Motion</legend><div class="checks">
+    <label><input id="auto-rotate" type="checkbox" checked> <span data-i18n="autoRotate">Auto-rotate</span></label>
+    <label><input id="swing" type="checkbox"> <span data-i18n="swing">Swing</span></label>
   </div></fieldset>
 </section>
 <audio id="audio" preload="none" crossorigin="anonymous"></audio>
@@ -344,6 +348,109 @@
   let audioContext = null, analyser = null, audioSource = null, audioData = null;
   const audio = document.querySelector("#audio");
   const status = document.querySelector("#sound-status");
+  const playButton = document.querySelector("#play-track");
+  const translations = {
+    en: {
+      pageTitle: "Digital Jewelry",
+      stageLabel: "Interactive 3D digital jewelry",
+      conceptLabel: "Choose jewelry concept",
+      pendant: "Wire-wrapped pendant",
+      bagCharm: "Norigae bag charm",
+      settingsLabel: "Visualizer properties",
+      settingsTitle: "Visualizer settings",
+      closeSettings: "Close settings",
+      language: "Language",
+      patternLabel: "Screen pattern",
+      filigree: "Filigree",
+      spectrum: "Spectrum",
+      rings: "Rings",
+      metalLabel: "Frame metal",
+      silver: "Silver",
+      gold: "Gold",
+      soundLabel: "Sound",
+      loadTrack: "Load a track",
+      play: "Play",
+      pause: "Pause",
+      motionLabel: "Motion",
+      autoRotate: "Auto-rotate",
+      swing: "Swing",
+      simulated: "Simulated · 124 BPM",
+      ready: "Ready · {value}",
+      waiting: "Choose an audio file first",
+      unsupported: "Web Audio is not supported",
+      paused: "Paused",
+      playing: "Playing · live audio",
+      audioError: "Audio error · {value}",
+      ended: "Track ended",
+      loadError: "Could not load this audio file"
+    },
+    es: {
+      pageTitle: "Joyería digital",
+      stageLabel: "Escena 3D interactiva de joyería digital",
+      conceptLabel: "Elegir concepto de joyería",
+      pendant: "Colgante envuelto en alambre",
+      bagCharm: "Adorno norigae para bolso",
+      settingsLabel: "Propiedades del visualizador",
+      settingsTitle: "Ajustes del visualizador",
+      closeSettings: "Cerrar ajustes",
+      language: "Idioma",
+      patternLabel: "Diseño de pantalla",
+      filigree: "Filigrana",
+      spectrum: "Espectro",
+      rings: "Anillos",
+      metalLabel: "Metal del marco",
+      silver: "Plata",
+      gold: "Oro",
+      soundLabel: "Sonido",
+      loadTrack: "Cargar pista",
+      play: "Reproducir",
+      pause: "Pausar",
+      motionLabel: "Movimiento",
+      autoRotate: "Rotación automática",
+      swing: "Balanceo",
+      simulated: "Simulado · 124 BPM",
+      ready: "Listo · {value}",
+      waiting: "Elige primero un archivo de audio",
+      unsupported: "Web Audio no es compatible",
+      paused: "En pausa",
+      playing: "Reproduciendo · audio en directo",
+      audioError: "Error de audio · {value}",
+      ended: "Pista finalizada",
+      loadError: "No se pudo cargar este archivo de audio"
+    }
+  };
+  let language = "en";
+  let soundStatusKey = "simulated";
+  let soundStatusValue = "";
+  function renderSoundStatus() {
+    status.textContent = translations[language][soundStatusKey].replace("{value}", soundStatusValue);
+  }
+  function setSoundStatus(key, value = "") {
+    soundStatusKey = key;
+    soundStatusValue = value;
+    renderSoundStatus();
+  }
+  function applyLanguage(nextLanguage) {
+    language = nextLanguage === "es" ? "es" : "en";
+    document.documentElement.lang = language;
+    document.title = translations[language].pageTitle;
+    document.querySelectorAll("[data-i18n]").forEach(element => {
+      element.textContent = translations[language][element.dataset.i18n];
+    });
+    document.querySelectorAll("[data-i18n-aria-label]").forEach(element => {
+      const key = element.dataset.i18nAriaLabel;
+      element.setAttribute("aria-label", translations[language][key]);
+    });
+    document.querySelectorAll("[data-language]").forEach(button => {
+      button.setAttribute("aria-pressed", String(button.dataset.language === language));
+    });
+    playButton.textContent = translations[language][audio.paused ? "play" : "pause"];
+    renderSoundStatus();
+  }
+  document.querySelectorAll("[data-language]").forEach(button => {
+    button.addEventListener("click", () => applyLanguage(button.dataset.language));
+  });
+  applyLanguage(language);
   let trackLoaded = false;
   const clamp = (x, a=0, b=1) => Math.max(a, Math.min(b,x));
   function drawScreen(time) {
@@ -502,13 +609,13 @@
     if(!file) return;
     audio.src=URL.createObjectURL(file);
     audio.load(); trackLoaded=true;
-    status.textContent=`Ready · ${file.name}`;
-    document.querySelector("#play-track").textContent="Play";
+    setSoundStatus("ready", file.name);
+    playButton.textContent = translations[language].play;
   });
   async function startAudio() {
     if(!audioContext){
       const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-      if(!AudioContextClass) { status.textContent="Web Audio is not supported"; return false; }
+      if(!AudioContextClass) { setSoundStatus("unsupported"); return false; }
       audioContext=new AudioContextClass();
       analyser=audioContext.createAnalyser();
       analyser.fftSize=512; analyser.smoothingTimeConstant=.72;
@@ -520,18 +627,18 @@
     return true;
   }
   document.querySelector("#play-track").addEventListener("click",async()=>{
-    if(!trackLoaded){ status.textContent="Choose an audio file first"; return; }
+    if(!trackLoaded){ setSoundStatus("waiting"); return; }
     try {
-      if(!audio.paused){audio.pause();document.querySelector("#play-track").textContent="Play";status.textContent="Paused";return;}
+      if(!audio.paused){audio.pause();playButton.textContent=translations[language].play;setSoundStatus("paused");return;}
       if(!await startAudio()) return;
       await audio.play();
-      document.querySelector("#play-track").textContent="Pause"; status.textContent="Playing · live audio";
+      playButton.textContent=translations[language].pause; setSoundStatus("playing");
     } catch(error) {
-      status.textContent=`Audio error · ${error.message}`;
+      setSoundStatus("audioError", error.message);
     }
   });
-  audio.addEventListener("ended",()=>{document.querySelector("#play-track").textContent="Play";status.textContent="Track ended";});
-  audio.addEventListener("error",()=>{if(trackLoaded)status.textContent="Could not load this audio file";});
+  audio.addEventListener("ended",()=>{playButton.textContent=translations[language].play;setSoundStatus("ended");});
+  audio.addEventListener("error",()=>{if(trackLoaded)setSoundStatus("loadError");});
   const clock=new THREE.Clock();
   function animate() {
     requestAnimationFrame(animate);
