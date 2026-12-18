@@ -1,666 +1,692 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title data-i18n="pageTitle">Digital Jewelry</title>
-<style>
-  :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  * { box-sizing: border-box; }
-  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #ebe5dd; }
-  #stage { position: fixed; inset: 0; touch-action: none; }
-  #stage canvas { display: block; width: 100%; height: 100%; outline: none; }
-  .selector, .panel {
-    position: fixed; z-index: 2; border: 1px solid rgba(75, 58, 48, .12);
-    box-shadow: 0 12px 40px rgba(64, 46, 34, .12); backdrop-filter: blur(18px);
-  }
-  .selector { top: 20px; left: 20px; display: flex; padding: 5px; border-radius: 999px; background: rgba(255, 253, 250, .82); }
-  .selector button { border: 0; color: #766b64; background: transparent; padding: 10px 15px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
-  .selector button[aria-pressed="true"] { color: #312722; background: #fff; box-shadow: 0 2px 8px rgba(57, 41, 31, .12); }
-  .panel { top: 20px; right: 20px; width: min(320px, calc(100vw - 40px)); padding: 19px; border-radius: 20px; color: #403832; background: rgba(255, 253, 250, .91); }
-  .panel[hidden] { display: none; }
-  .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-  .panel h1 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: .01em; }
-  #close-panel { width: 30px; height: 30px; border: 0; border-radius: 50%; color: #71655c; background: #f0ebe6; font-size: 19px; cursor: pointer; }
-  fieldset { margin: 0; padding: 12px 0; border: 0; border-top: 1px solid #e8e1da; }
-  legend { padding: 0 0 9px; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #9a8d83; }
-  .options { display: flex; gap: 8px; }
-  .options button, .sound-row button { padding: 8px 11px; border: 1px solid #e4dcd4; border-radius: 999px; color: #645950; background: #fffdfa; font: inherit; font-size: 12px; cursor: pointer; }
-  .options button[aria-pressed="true"] { color: #fff; border-color: #51443b; background: #51443b; }
-  .checks { display: flex; gap: 18px; font-size: 13px; }
-  .checks label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
-  input[type="checkbox"] { accent-color: #75584b; }
-  .sound-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .sound-row button { background: #f4efea; }
-  .sound-row input { display: none; }
-  #sound-status { width: 100%; color: #887b71; font-size: 11px; padding-left: 2px; }
-  @media (max-width: 520px) {
-    .selector { top: 12px; left: 12px; }
-    .selector button { padding: 9px 11px; font-size: 12px; }
-    .panel { top: 72px; right: 12px; }
-  }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Juli — Inspiration Gallery</title>
+  <style>
+    :root {
+      --ink: #252321;
+      --muted: #85807a;
+      --line: #ece9e4;
+      --paper: #fbfaf7;
+      --cream: #f4f1eb;
+      --accent: #cf6f45;
+      --sidebar: 230px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; }
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--sidebar);
+      display: flex;
+      flex-direction: column;
+      padding: 28px 20px 22px;
+      background: #f7f5f0;
+      border-right: 1px solid var(--line);
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      height: 38px;
+      margin: 0 8px 34px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 26px;
+      letter-spacing: -1.5px;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #262422;
+      color: #fff;
+      font: italic 19px Georgia, serif;
+      letter-spacing: 0;
+    }
+    .nav { display: grid; gap: 5px; }
+    .nav-button {
+      width: 100%;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border: 0;
+      border-radius: 10px;
+      padding: 0 12px;
+      background: transparent;
+      color: #77716b;
+      text-align: left;
+      font-size: 14px;
+    }
+    .nav-button svg { width: 18px; height: 18px; }
+    .nav-button.active { background: #ebe7df; color: #292623; font-weight: 650; }
+    .nav-label {
+      margin: 26px 12px 10px;
+      color: #aaa49d;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+    .collections { display: grid; gap: 2px; }
+    .collection {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 12px;
+      background: transparent;
+      color: #716c66;
+      font-size: 13px;
+      text-align: left;
+    }
+    .collection.active { color: var(--ink); background: #efede7; }
+    .collection-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+    .collection-count { margin-left: auto; color: #aaa49d; font-size: 11px; }
+    .sidebar-bottom { margin-top: auto; }
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-top: 1px solid var(--line);
+      padding: 16px 8px 0;
+    }
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #dac1ad;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .profile-name { font-size: 13px; font-weight: 700; }
+    .profile-sub { color: #aaa49d; font-size: 10px; margin-top: 2px; }
+
+    main {
+      margin-left: var(--sidebar);
+      min-height: 100vh;
+      padding: 24px 38px 60px;
+    }
+    .topbar {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .search {
+      width: min(430px, 42vw);
+      height: 42px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0 13px;
+      background: #fff;
+    }
+    .search svg { width: 16px; height: 16px; color: #aaa49d; }
+    .search input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13px; }
+    .search input::placeholder { color: #aaa49d; }
+    .top-spacer { flex: 1; }
+    .icon-button {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: #77716b;
+    }
+    .icon-button svg { width: 18px; height: 18px; }
+    .upload-button {
+      height: 42px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 0;
+      border-radius: 10px;
+      padding: 0 16px;
+      background: #272421;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(39,36,33,.12);
+    }
+    .upload-button svg { width: 17px; height: 17px; }
+
+    .heading-row { display: flex; align-items: end; margin-bottom: 22px; }
+    h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(34px, 4vw, 48px); font-weight: 500; letter-spacing: -2.2px; }
+    .item-total { margin: 0 0 7px 12px; color: #aaa49d; font-size: 12px; }
+    .filters { display: flex; gap: 7px; margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; }
+    .filter {
+      height: 34px;
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0 13px;
+      background: #fff;
+      color: #77716b;
+      font-size: 12px;
+    }
+    .filter.active { border-color: #292623; background: #292623; color: #fff; }
+
+    .gallery {
+      column-count: 4;
+      column-gap: 14px;
+    }
+    .card {
+      position: relative;
+      display: inline-block;
+      width: 100%;
+      margin: 0 0 14px;
+      break-inside: avoid;
+      overflow: hidden;
+      border-radius: 12px;
+      background: #e9e5de;
+      cursor: pointer;
+    }
+    .card img, .card video {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-height: 160px;
+      object-fit: cover;
+      transition: transform .45s cubic-bezier(.2,.7,.2,1);
+    }
+    .card:hover img, .card:hover video { transform: scale(1.025); }
+    .card-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 12px;
+      background: linear-gradient(180deg, transparent 55%, rgba(20,18,16,.64));
+      opacity: 0;
+      transition: opacity .2s;
+    }
+    .card:hover .card-overlay { opacity: 1; }
+    .card-title { color: #fff; font-size: 13px; font-weight: 700; text-shadow: 0 1px 8px rgba(0,0,0,.25); }
+    .card-meta { color: rgba(255,255,255,.78); font-size: 10px; margin-top: 4px; }
+    .card-category {
+      position: absolute;
+      top: 9px;
+      left: 9px;
+      border-radius: 999px;
+      padding: 6px 9px;
+      background: rgba(255,255,255,.9);
+      backdrop-filter: blur(8px);
+      color: #514c47;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .35px;
+      text-transform: uppercase;
+      opacity: 0;
+      transition: opacity .2s;
+    }
+    .card:hover .card-category { opacity: 1; }
+
+    .empty {
+      display: none;
+      min-height: 420px;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+    }
+    .empty.show { display: grid; }
+    .empty-box { max-width: 360px; }
+    .empty-icon { width: 68px; height: 68px; margin: 0 auto 16px; display: grid; place-items: center; border-radius: 50%; background: #efede7; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(40,37,34,.28);
+      backdrop-filter: blur(8px);
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: min(560px, 100%);
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+      border: 1px solid rgba(255,255,255,.7);
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 24px 70px rgba(40,37,34,.18);
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 14px; }
+    .modal-head h2 { margin: 0; font-family: Georgia, serif; font-size: 24px; font-weight: 500; }
+    .close-button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #f2f0eb; color: #77716b; font-size: 20px; }
+    .dropzone {
+      min-height: 210px;
+      margin: 0 20px 16px;
+      display: grid;
+      place-items: center;
+      border: 1.5px dashed #d8d2c8;
+      border-radius: 14px;
+      background: #faf9f6;
+      text-align: center;
+      transition: .2s;
+    }
+    .dropzone.dragging { border-color: #cf6f45; background: #fff6ef; }
+    .dropzone-inner { padding: 24px; }
+    .drop-icon { width: 48px; height: 48px; margin: 0 auto 12px; display: grid; place-items: center; border-radius: 50%; background: #ebe7df; }
+    .dropzone strong { display: block; font-size: 14px; }
+    .dropzone span { display: block; margin-top: 5px; color: #aaa49d; font-size: 11px; }
+    .browse-button { margin-top: 14px; height: 36px; border: 0; border-radius: 8px; padding: 0 13px; background: #292623; color: #fff; font-size: 12px; font-weight: 700; }
+    .upload-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 20px 20px; }
+    .field { display: grid; gap: 7px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { color: #77716b; font-size: 10px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; }
+    .field input, .field select {
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      outline: 0;
+      padding: 0 11px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--line); padding: 14px 20px; }
+    .secondary-button, .save-button { height: 38px; border-radius: 8px; padding: 0 14px; font-size: 12px; font-weight: 700; }
+    .secondary-button { border: 1px solid var(--line); background: #fff; color: #77716b; }
+    .save-button { border: 0; background: #292623; color: #fff; }
+    .save-button:disabled { opacity: .45; cursor: not-allowed; }
+
+    .toast {
+      position: fixed;
+      left: calc(50% + var(--sidebar)/2);
+      bottom: 22px;
+      z-index: 150;
+      transform: translate(-50%, 20px);
+      border-radius: 999px;
+      padding: 11px 15px;
+      background: #292623;
+      color: #fff;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: .25s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 1180px) { .gallery { column-count: 3; } }
+    @media (max-width: 820px) {
+      :root { --sidebar: 68px; }
+      .sidebar { align-items: center; padding-inline: 10px; }
+      .brand { margin-inline: 0; font-size: 0; }
+      .brand-mark { font-size: 19px; }
+      .nav-label, .collections, .profile-name, .profile-sub { display: none; }
+      .nav-button { width: 44px; justify-content: center; padding: 0; }
+      .nav-button span { display: none; }
+      .profile { padding-inline: 0; }
+      main { padding-inline: 24px; }
+    }
+    @media (max-width: 620px) {
+      :root { --sidebar: 0px; }
+      .sidebar { display: none; }
+      main { margin-left: 0; padding: 14px 14px 40px; }
+      .topbar { margin-bottom: 18px; }
+      .search { width: auto; flex: 1; }
+      .icon-button { display: none; }
+      .upload-button { width: 42px; padding: 0; justify-content: center; }
+      .upload-button span { display: none; }
+      .gallery { column-count: 2; column-gap: 9px; }
+      .card { margin-bottom: 9px; }
+      .heading-row { margin-bottom: 16px; }
+      h1 { font-size: 38px; }
+      .upload-fields { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+    }
+  </style>
 </head>
 <body>
-<div id="stage" data-i18n-aria-label="stageLabel" aria-label="Interactive 3D digital jewelry"></div>
-<nav class="selector" data-i18n-aria-label="conceptLabel" aria-label="Choose jewelry concept">
-  <button type="button" data-concept="pendant" data-i18n="pendant" aria-pressed="true">Wire-wrapped pendant</button>
-  <button type="button" data-concept="bag-charm" data-i18n="bagCharm" aria-pressed="false">Norigae bag charm</button>
-</nav>
-<section class="panel" id="properties" data-i18n-aria-label="settingsLabel" aria-label="Visualizer properties" hidden>
-  <div class="panel-head"><h1 data-i18n="settingsTitle">Visualizer settings</h1><button id="close-panel" type="button" data-i18n-aria-label="closeSettings" aria-label="Close settings">×</button></div>
-  <fieldset><legend data-i18n="language">Language</legend><div class="options">
-    <button type="button" data-language="en" aria-pressed="true">English</button>
-    <button type="button" data-language="es" aria-pressed="false">Español</button>
-  </div></fieldset>
-  <fieldset><legend data-i18n="patternLabel">Screen pattern</legend><div class="options">
-    <button type="button" data-pattern="filigree" data-i18n="filigree" aria-pressed="true">Filigree</button>
-    <button type="button" data-pattern="spectrum" data-i18n="spectrum" aria-pressed="false">Spectrum</button>
-    <button type="button" data-pattern="rings" data-i18n="rings" aria-pressed="false">Rings</button>
-  </div></fieldset>
-  <fieldset><legend data-i18n="metalLabel">Frame metal</legend><div class="options">
-    <button type="button" data-metal="silver" data-i18n="silver" aria-pressed="true">Silver</button>
-    <button type="button" data-metal="gold" data-i18n="gold" aria-pressed="false">Gold</button>
-  </div></fieldset>
-  <fieldset><legend data-i18n="soundLabel">Sound</legend><div class="sound-row">
-    <button id="load-track" type="button" data-i18n="loadTrack">Load a track</button><input id="track-file" type="file" accept="audio/*">
-    <button id="play-track" type="button" data-i18n="play">Play</button><span id="sound-status">Simulated · 124 BPM</span>
-  </div></fieldset>
-  <fieldset><legend data-i18n="motionLabel">Motion</legend><div class="checks">
-    <label><input id="auto-rotate" type="checkbox" checked> <span data-i18n="autoRotate">Auto-rotate</span></label>
-    <label><input id="swing" type="checkbox"> <span data-i18n="swing">Swing</span></label>
-  </div></fieldset>
-</section>
-<audio id="audio" preload="none" crossorigin="anonymous"></audio>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script>
-{
-  const stage = document.querySelector("#stage");
-  const panel = document.querySelector("#properties");
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setClearColor(0xebe5dd, 1);
-  renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
-  stage.appendChild(renderer.domElement);
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">J</div><span>Juli</span></div>
+      <nav class="nav">
+        <button class="nav-button active" data-view="gallery">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Galería</span>
+        </button>
+      </nav>
+      <div class="nav-label">Colecciones</div>
+      <div class="collections" id="collections"></div>
+      <div class="sidebar-bottom">
+        <div class="profile"><div class="avatar">JB</div><div><div class="profile-name">Juliana</div><div class="profile-sub">Mi espacio</div></div></div>
+      </div>
+    </aside>
 
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xebe5dd);
-  const camera = new THREE.PerspectiveCamera(35, 1, .1, 100);
-  camera.position.set(0, .15, 7.7);
-  const controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.dampingFactor = .06;
-  controls.target.set(0, .05, 0);
-  controls.autoRotate = !reducedMotion;
-  controls.autoRotateSpeed = .65;
-  controls.minDistance = 3.8;
-  controls.maxDistance = 12;
+    <main>
+      <header class="topbar">
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+          <input id="search" type="search" placeholder="Buscar inspiración...">
+        </label>
+        <div class="top-spacer"></div>
+        <button class="icon-button" type="button" aria-label="Cambiar vista">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg>
+        </button>
+        <button class="upload-button" id="open-upload" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>
+          <span>Subir contenido</span>
+        </button>
+      </header>
 
-  scene.add(new THREE.AmbientLight(0xffffff, .68));
-  const key = new THREE.DirectionalLight(0xfff4e4, 2.1);
-  key.position.set(-3, 5, 6);
-  scene.add(key);
-  const pinkRim = new THREE.PointLight(0xffa4c9, 1.1, 10);
-  pinkRim.position.set(-3, 1, -2);
-  scene.add(pinkRim);
-  const cyanRim = new THREE.PointLight(0x78d9e8, 1.15, 10);
-  cyanRim.position.set(3, -1, -2);
-  scene.add(cyanRim);
+      <div class="heading-row"><h1 id="view-title">Mi inspiración</h1><p class="item-total" id="item-total"></p></div>
+      <div class="filters" id="filters"></div>
+      <section class="gallery" id="gallery"></section>
+      <section class="empty" id="empty"><div class="empty-box"><div class="empty-icon">✦</div><strong>Aún no hay contenido aquí</strong><p>Sube imágenes o videos y los organizaremos por categoría.</p></div></section>
+    </main>
+  </div>
 
-  const envCanvas = document.createElement("canvas");
-  envCanvas.width = 512; envCanvas.height = 256;
-  const envCtx = envCanvas.getContext("2d");
-  const envGradient = envCtx.createLinearGradient(0, 0, 0, 256);
-  envGradient.addColorStop(0, "#f7e9d8"); envGradient.addColorStop(.48, "#b8a99d"); envGradient.addColorStop(1, "#e4d8cc");
-  envCtx.fillStyle = envGradient; envCtx.fillRect(0, 0, 512, 256);
-  [[75, 65, 50, "#fff8e9"], [245, 120, 80, "#f1c6c8"], [440, 68, 42, "#c8e7e6"], [340, 210, 80, "#fff4df"]].forEach(([x,y,r,c]) => {
-    const glow = envCtx.createRadialGradient(x, y, 0, x, y, r);
-    glow.addColorStop(0, c); glow.addColorStop(1, "transparent");
-    envCtx.fillStyle = glow; envCtx.fillRect(x-r, y-r, r*2, r*2);
-  });
-  const envTexture = new THREE.CanvasTexture(envCanvas);
-  envTexture.mapping = THREE.EquirectangularReflectionMapping;
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromEquirectangular(envTexture).texture;
-  envTexture.dispose();
-  pmrem.dispose();
+  <div class="modal-backdrop" id="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="upload-title">
+      <div class="modal-head"><h2 id="upload-title">Nueva inspiración</h2><button class="close-button" id="close-modal" type="button" aria-label="Cerrar">×</button></div>
+      <div class="dropzone" id="dropzone">
+        <div class="dropzone-inner">
+          <div class="drop-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#77716b" stroke-width="1.8"><path d="M12 16V5M7 10l5-5 5 5"/><path d="M5 20h14"/></svg>
+          </div>
+          <strong>Arrastra tu contenido aquí</strong>
+          <span>Imágenes y videos · hasta 25 MB</span>
+          <button class="browse-button" id="browse" type="button">Elegir archivos</button>
+        </div>
+      </div>
+      <input id="file-input" type="file" accept="image/*,video/*" multiple hidden>
+      <div class="upload-fields">
+        <div class="field full"><label for="title-input">Título</label><input id="title-input" type="text" placeholder="Ej. Texturas para el próximo proyecto"></div>
+        <div class="field"><label for="category-input">Categoría</label><select id="category-input"></select></div>
+        <div class="field"><label for="note-input">Nota</label><input id="note-input" type="text" placeholder="Opcional"></div>
+      </div>
+      <div class="modal-footer"><button class="secondary-button" id="cancel-upload" type="button">Cancelar</button><button class="save-button" id="save-upload" type="button" disabled>Agregar a la galería</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
 
-  const visualCanvas = document.createElement("canvas");
-  visualCanvas.width = visualCanvas.height = 320;
-  const vctx = visualCanvas.getContext("2d");
-  const screenTexture = new THREE.CanvasTexture(visualCanvas);
-  screenTexture.encoding = THREE.sRGBEncoding;
-  screenTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const screenMaterial = new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false });
-  const silver = new THREE.MeshStandardMaterial({ color: 0xdcdde2, metalness: 1, roughness: .22, envMapIntensity: 1.25 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xd9b46c, metalness: 1, roughness: .22, envMapIntensity: 1.25 });
-  const wireSilver = new THREE.MeshStandardMaterial({ color: 0xd9dbe0, metalness: .9, roughness: .2, envMapIntensity: 1.4 });
-  const wireGold = new THREE.MeshStandardMaterial({ color: 0xd9b46c, metalness: .9, roughness: .21, envMapIntensity: 1.3 });
-  const burgundy = new THREE.MeshBasicMaterial({ color: 0x3f0812 });
-  const darkBoard = new THREE.MeshStandardMaterial({ color: 0x101215, roughness: .58, metalness: .12 });
-  const clearShell = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .12, transmission: .1, transparent: true, opacity: .3, depthWrite: false, clearcoat: 1, clearcoatRoughness: .08, metalness: 0 });
-  let metal = "silver";
-  const metalMaterial = () => metal === "gold" ? gold : silver;
-  const wireMaterial = () => metal === "gold" ? wireGold : wireSilver;
-  const objects = {};
-  const tasselLines = [];
-  const pointBass = new THREE.PointLight(0xffffff, .35, 2.3);
+  <script>
+  (() => {
+    const categories = [
+      { name: "Moda", color: "#d77d69" },
+      { name: "Diseño", color: "#8a9b79" },
+      { name: "Arte", color: "#b08aab" },
+      { name: "Interior", color: "#d1a36f" },
+      { name: "Naturaleza", color: "#7da28a" },
+      { name: "Viajes", color: "#739ab0" },
+      { name: "Comida", color: "#c7a05e" },
+      { name: "Otros", color: "#9c9992" }
+    ];
 
-  function tube(points, radius, material, parent, segments = 100) {
-    const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, segments, radius, 8, false), material);
-    parent.add(mesh);
-    return mesh;
-  }
-  function circleWire(parent, cx, cy, z, rx, ry, material, radius = .018) {
-    const points = [];
-    for (let i = 0; i <= 96; i++) {
-      const a = i / 96 * Math.PI * 2;
-      points.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a), z]);
-    }
-    return tube(points, radius, material, parent, 128);
-  }
-  function roundedShape(size, radius) {
-    const s = size, r = radius, shape = new THREE.Shape();
-    shape.moveTo(-s+r, -s); shape.lineTo(s-r, -s); shape.quadraticCurveTo(s, -s, s, -s+r);
-    shape.lineTo(s, s-r); shape.quadraticCurveTo(s, s, s-r, s); shape.lineTo(-s+r, s);
-    shape.quadraticCurveTo(-s, s, -s, s-r); shape.lineTo(-s, -s+r); shape.quadraticCurveTo(-s, -s, -s+r, -s);
-    return shape;
-  }
-  function coil(parent, horizontal, at, length, zmid, material) {
-    const pts = [], turns = 34, edge = .704;
-    for (let i = 0; i <= turns * 10; i++) {
-      const t = i / (turns * 10), a = t * turns * Math.PI * 2;
-      const along = -length / 2 + t * length;
-      const offset = .105 * Math.cos(a), z = zmid + .105 * Math.sin(a);
-      pts.push(horizontal ? [along, at + offset, z] : [at + offset, along, z]);
-    }
-    tube(pts, .012, material, parent, 500);
-  }
-  function spiral(parent, x, y, z, radius, material, phase = 0) {
-    const pts = [];
-    for (let i = 0; i <= 110; i++) {
-      const t = i / 110, a = phase + t * Math.PI * 4.5, r = radius * (.04 + .96*t);
-      pts.push([x + Math.cos(a)*r, y + Math.sin(a)*r, z + .018*Math.sin(a*2)]);
-    }
-    return tube(pts, .012, material, parent, 150);
-  }
-  function createWrappedCase(parent) {
-    const group = new THREE.Group();
-    parent.add(group);
-    const board = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, .08), darkBoard);
-    group.add(board);
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), screenMaterial);
-    screen.position.set(0, 0, .044);
-    group.add(screen);
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.13, 1.13), new THREE.MeshPhysicalMaterial({
-      color: 0xffffff, transparent: true, opacity: .1, roughness: .05, clearcoat: 1, depthWrite: false
-    }));
-    glass.position.z = .048;
-    group.add(glass);
-    const port = new THREE.Mesh(new THREE.BoxGeometry(.27, .075, .13), new THREE.MeshStandardMaterial({ color: 0x25282b, metalness: .65, roughness: .33 }));
-    port.position.set(0, -.655, 0);
-    group.add(port);
-    const shellGeo = new THREE.ExtrudeGeometry(roundedShape(.68, .14), { depth: .14, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: .035, bevelThickness: .025, curveSegments: 8 });
-    shellGeo.translate(0, 0, -.07);
-    group.add(new THREE.Mesh(shellGeo, clearShell));
-    const m = wireMaterial();
-    circleWire(group, 0, 0, .125, .715, .715, m);
-    circleWire(group, 0, 0, -.125, .715, .715, m);
-    coil(group, false, -.707, 1.25, 0, m);
-    coil(group, false, .707, 1.25, 0, m);
-    coil(group, true, -.707, 1.25, 0, m);
-    tube([[-.7,.5,.13],[-.58,.65,.14],[-.35,.54,.16],[-.15,.28,.16],[.08,.12,.16],[.35,.18,.16],[.58,.4,.16],[.72,.6,.13]], .014, m, group, 100);
-    spiral(group, .65, .57, .15, .12, m, .3);
-    tube([[-.67,-.38,.14],[-.52,-.62,.16],[-.28,-.48,.16],[0,-.28,.16],[.26,-.36,.16],[.55,-.58,.15],[.7,-.68,.13]], .014, m, group, 100);
-    spiral(group, -.67, -.39, .15, .1, m, 2);
-    tube([[-.7,.63,-.14],[.52,-.58,-.15],[-.66,-.53,-.15],[.69,.62,-.14]], .014, m, group, 140);
-    tube([[-.35,.68,.12],[-.2,.83,.15],[0,.91,.16],[.2,.83,.15],[.35,.68,.12]], .022, m, group, 80);
-    tube([[-.16,.85,.16],[-.08,.98,.17],[0,1.03,.17],[.08,.98,.17],[.16,.85,.16]], .02, m, group, 60);
-    for (let i = 0; i < 10; i++) {
-      const x = -.16 + i*.035;
-      const y = .875 + .045*Math.sin(i/9*Math.PI*2);
-      circleWire(group, x, y, .18, .012, .04, m, .008);
-    }
-    const bail = [];
-    for (let i = 0; i <= 64; i++) {
-      const a = i/64*Math.PI*2;
-      bail.push([.02 + .025*Math.sin(a), 1.13 + .18*Math.cos(a), .15 + .11*Math.sin(a)]);
-    }
-    tube(bail, .025, m, group, 80);
-    const glow = new THREE.PointLight(0xffffff, .4, 1.7);
-    glow.position.set(0, .12, .31);
-    group.add(glow);
-    group.userData.glow = glow;
-    return group;
-  }
-  function createLinkChain(parent, points, count, material) {
-    const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
-    const linkGeo = new THREE.TorusGeometry(.045, .012, 8, 14);
-    linkGeo.scale(1.45, .8, 1);
-    const links = new THREE.InstancedMesh(linkGeo, material, count);
-    const dummy = new THREE.Object3D(), tangent = new THREE.Vector3(), up = new THREE.Vector3(0,0,1);
-    for (let i = 0; i < count; i++) {
-      const t = i/(count-1), pos = curve.getPoint(t);
-      tangent.copy(curve.getTangent(t)).normalize();
-      dummy.position.copy(pos);
-      dummy.quaternion.setFromUnitVectors(up, tangent);
-      dummy.rotateY(i%2 ? Math.PI/2 : 0);
-      dummy.updateMatrix();
-      links.setMatrixAt(i, dummy.matrix);
-    }
-    parent.add(links);
-  }
-  function addBailConnector(parent, material, y = 1.1) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.105, .018, 8, 32), material);
-    ring.position.set(0, y, .13);
-    parent.add(ring);
-  }
-  function makePendant() {
-    const pivot = new THREE.Group(), content = new THREE.Group();
-    content.position.y = -1.3; pivot.add(content); scene.add(pivot);
-    const c = createWrappedCase(content);
-    const chainMat = wireMaterial();
-    createLinkChain(content, [[-.04,1.12,.1],[-.22,1.48,.08],[-.75,2.0,.04],[-1.42,2.28,0]], 52, chainMat);
-    createLinkChain(content, [[.04,1.12,.1],[.22,1.48,.08],[.75,2.0,.04],[1.42,2.28,0]], 52, chainMat);
-    addBailConnector(content, chainMat, 1.12);
-    return { pivot, content, caseGroup: c, tassels: [] };
-  }
-  function makeClover(parent, x, y, material) {
-    for (let i = 0; i < 3; i++) {
-      const a = i*Math.PI*2/3 - Math.PI/2;
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(.105, .018, 8, 24), material);
-      ring.position.set(x + Math.cos(a)*.09, y + Math.sin(a)*.09, .04);
-      parent.add(ring);
-    }
-  }
-  function makeTassel(parent, x, y, phase) {
-    const group = new THREE.Group();
-    group.position.set(x,y,0);
-    parent.add(group);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.085,.12,.15,16), wireGold);
-    cap.position.y = -.075; group.add(cap);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.075,16), burgundy);
-    band.position.y = -.17; group.add(band);
-    const strandMat = new THREE.MeshBasicMaterial({ color: 0x3f0812 });
-    const strands = [];
-    const count = 40;
-    for (let i = 0; i < count; i++) {
-      const a = i/count*Math.PI*2;
-      const sway = .035*Math.sin(phase + a);
-      const length = .53 + .06*Math.sin(i*12.98);
-      const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(Math.cos(a)*.065, -.21, Math.sin(a)*.065),
-        new THREE.Vector3(Math.cos(a)*(.12+sway), -.21-length*.48, Math.sin(a)*(.09+sway)),
-        new THREE.Vector3(Math.cos(a)*(.18+sway), -.21-length, Math.sin(a)*(.13+sway))
-      ]);
-      const line = new THREE.Mesh(new THREE.TubeGeometry(curve, 8, .006, 4, false), strandMat);
-      group.add(line);
-      strands.push({ line, a, length, phase: phase + i*.13 });
-    }
-    tasselLines.push({ group, strands, phase });
-    return group;
-  }
-  function makeBagCharm() {
-    const pivot = new THREE.Group(), content = new THREE.Group();
-    content.position.y = -1.05; pivot.add(content); scene.add(pivot);
-    const cordPoints = [];
-    for (let i = 0; i <= 80; i++) {
-      const a = Math.PI + i/80*Math.PI*2;
-      cordPoints.push([.4*Math.cos(a), 2.45 + .62*Math.sin(a), 0]);
-    }
-    tube(cordPoints, .045, burgundy, content, 100);
-    const cordBand = new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.105,18), wireGold);
-    cordBand.position.set(0,1.8,.02); content.add(cordBand);
-    tube([[-.34,1.65,.05],[-.2,1.82,.08],[0,1.68,.1],[.2,1.82,.08],[.34,1.65,.05],[-.02,1.54,.1],[-.34,1.65,.05]], .038, burgundy, content, 100);
-    const knotMaterial = wireMaterial();
-    for (let row = -1; row <= 1; row++) for (let col = -1; col <= 1; col++) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(.082,.017,8,24), burgundy);
-      ring.position.set(col*.105, 1.34 + row*.105, .08);
-      ring.rotation.z = Math.PI/4;
-      content.add(ring);
-    }
-    circleWire(content, 0, 1.34, .1, .15, .15, knotMaterial, .013);
-    makeClover(content,-.48,1.34,wireGold); makeClover(content,.48,1.34,wireGold);
-    const c = createWrappedCase(content);
-    c.position.y = -.02;
-    addBailConnector(content, knotMaterial, .98);
-    const jump = new THREE.Mesh(new THREE.TorusGeometry(.09,.016,8,28), wireGold);
-    jump.position.set(0,-.76,.1); content.add(jump);
-    tube([[0,-.65,.12],[0,-.7,.14],[0,-.76,.14]], .016, wireGold, content, 20);
-    tube([[-.12,-.84,.08],[0,-.94,.12],[.12,-.84,.08],[0,-1.03,.1],[-.12,-.84,.08]], .025, burgundy, content, 60);
-    for (let i = 0; i < 5; i++) makeTassel(content, (i-2)*.19, -1.1, i*.9);
-    return { pivot, content, caseGroup: c, tassels: tasselLines };
-  }
-  objects.pendant = makePendant();
-  objects["bag-charm"] = makeBagCharm();
-  objects["bag-charm"].pivot.visible = false;
+    const seeded = [
+      { id:"seed-1", title:"Arquitectura cálida", category:"Interior", note:"", height:280, src:"https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=900&q=85" },
+      { id:"seed-2", title:"Textura de verano", category:"Moda", note:"", height:420, src:"https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=85" },
+      { id:"seed-3", title:"Naturaleza abstracta", category:"Arte", note:"", height:300, src:"https://images.unsplash.com/photo-1547891654-e66ed7ebb968?auto=format&fit=crop&w=900&q=85" },
+      { id:"seed-4", title:"Luz mediterránea", category:"Viajes", note:"", height:360, src:"https://images.unsplash.com/photo-1530789253388-582c481c54b0?auto=format&fit=crop&w=900&q=85" },
+      { id:"seed-5", title:"Objetos cotidianos", category:"Diseño", note:"", height:260, src:"https://images.unsplash.com/photo-1497215842964-222b430dc094?auto=format&fit=crop&w=900&q=85" },
+      { id:"seed-6", title:"Flores silvestres", category:"Naturaleza", note:"", height:390, src:"https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=900&q=85" },
+      { id:"seed-7", title:"Mesa compartida", category:"Comida", note:"", height:300, src:"https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=900&q=85" },
+      { id:"seed-8", title:"Formas en papel", category:"Diseño", note:"", height:440, src:"https://images.unsplash.com/photo-1547891654-e66ed7ebb968?auto=format&fit=crop&w=900&q=85" },
+      { id:"seed-9", title:"Vestuario de inspiración", category:"Moda", note:"", height:330, src:"https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=85" },
+      { id:"seed-10", title:"Paisaje tranquilo", category:"Naturaleza", note:"", height:270, src:"https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85" },
+      { id:"seed-11", title:"Rincón con historia", category:"Interior", note:"", height:380, src:"https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=900&q=85" },
+      { id:"seed-12", title:"Minimalismo gráfico", category:"Arte", note:"", height:290, src:"https://images.unsplash.com/photo-1541961017774-22349e4a1262?auto=format&fit=crop&w=900&q=85" }
+    ];
 
-  let pattern = "filigree";
-  const sparkles = Array.from({length: 30}, (_,i) => ({
-    x: 28 + ((i*73+19)%264), y: 22 + ((i*131+47)%276), phase: i*1.73
-  }));
-  let bass = 0, mid = 0, high = 0, beatPulse = 0, lastBeat = 0, beatIndex = 0;
-  let audioContext = null, analyser = null, audioSource = null, audioData = null;
-  const audio = document.querySelector("#audio");
-  const status = document.querySelector("#sound-status");
-  const playButton = document.querySelector("#play-track");
-  const translations = {
-    en: {
-      pageTitle: "Digital Jewelry",
-      stageLabel: "Interactive 3D digital jewelry",
-      conceptLabel: "Choose jewelry concept",
-      pendant: "Wire-wrapped pendant",
-      bagCharm: "Norigae bag charm",
-      settingsLabel: "Visualizer properties",
-      settingsTitle: "Visualizer settings",
-      closeSettings: "Close settings",
-      language: "Language",
-      patternLabel: "Screen pattern",
-      filigree: "Filigree",
-      spectrum: "Spectrum",
-      rings: "Rings",
-      metalLabel: "Frame metal",
-      silver: "Silver",
-      gold: "Gold",
-      soundLabel: "Sound",
-      loadTrack: "Load a track",
-      play: "Play",
-      pause: "Pause",
-      motionLabel: "Motion",
-      autoRotate: "Auto-rotate",
-      swing: "Swing",
-      simulated: "Simulated · 124 BPM",
-      ready: "Ready · {value}",
-      waiting: "Choose an audio file first",
-      unsupported: "Web Audio is not supported",
-      paused: "Paused",
-      playing: "Playing · live audio",
-      audioError: "Audio error · {value}",
-      ended: "Track ended",
-      loadError: "Could not load this audio file"
-    },
-    es: {
-      pageTitle: "Joyería digital",
-      stageLabel: "Escena 3D interactiva de joyería digital",
-      conceptLabel: "Elegir concepto de joyería",
-      pendant: "Colgante envuelto en alambre",
-      bagCharm: "Adorno norigae para bolso",
-      settingsLabel: "Propiedades del visualizador",
-      settingsTitle: "Ajustes del visualizador",
-      closeSettings: "Cerrar ajustes",
-      language: "Idioma",
-      patternLabel: "Diseño de pantalla",
-      filigree: "Filigrana",
-      spectrum: "Espectro",
-      rings: "Anillos",
-      metalLabel: "Metal del marco",
-      silver: "Plata",
-      gold: "Oro",
-      soundLabel: "Sonido",
-      loadTrack: "Cargar pista",
-      play: "Reproducir",
-      pause: "Pausar",
-      motionLabel: "Movimiento",
-      autoRotate: "Rotación automática",
-      swing: "Balanceo",
-      simulated: "Simulado · 124 BPM",
-      ready: "Listo · {value}",
-      waiting: "Elige primero un archivo de audio",
-      unsupported: "Web Audio no es compatible",
-      paused: "En pausa",
-      playing: "Reproduciendo · audio en directo",
-      audioError: "Error de audio · {value}",
-      ended: "Pista finalizada",
-      loadError: "No se pudo cargar este archivo de audio"
-    }
-  };
-  let language = "en";
-  let soundStatusKey = "simulated";
-  let soundStatusValue = "";
-  function renderSoundStatus() {
-    status.textContent = translations[language][soundStatusKey].replace("{value}", soundStatusValue);
-  }
-  function setSoundStatus(key, value = "") {
-    soundStatusKey = key;
-    soundStatusValue = value;
-    renderSoundStatus();
-  }
-  function applyLanguage(nextLanguage) {
-    language = nextLanguage === "es" ? "es" : "en";
-    document.documentElement.lang = language;
-    document.title = translations[language].pageTitle;
-    document.querySelectorAll("[data-i18n]").forEach(element => {
-      element.textContent = translations[language][element.dataset.i18n];
+    let uploads = [];
+    let activeCategory = "Todo";
+    let pendingFiles = [];
+    let pendingUrls = [];
+    let db = null;
+    const gallery = document.querySelector("#gallery");
+    const empty = document.querySelector("#empty");
+    const modal = document.querySelector("#modal");
+    const fileInput = document.querySelector("#file-input");
+    const categoryInput = document.querySelector("#category-input");
+    const titleInput = document.querySelector("#title-input");
+    const noteInput = document.querySelector("#note-input");
+    const saveButton = document.querySelector("#save-upload");
+
+    categories.forEach(c => {
+      const option = document.createElement("option");
+      option.value = c.name;
+      option.textContent = c.name;
+      categoryInput.appendChild(option);
     });
-    document.querySelectorAll("[data-i18n-aria-label]").forEach(element => {
-      const key = element.dataset.i18nAriaLabel;
-      element.setAttribute("aria-label", translations[language][key]);
-    });
-    document.querySelectorAll("[data-language]").forEach(button => {
-      button.setAttribute("aria-pressed", String(button.dataset.language === language));
-    });
-    playButton.textContent = translations[language][audio.paused ? "play" : "pause"];
-    renderSoundStatus();
-  }
-  document.querySelectorAll("[data-language]").forEach(button => {
-    button.addEventListener("click", () => applyLanguage(button.dataset.language));
-  });
-  applyLanguage(language);
-  let trackLoaded = false;
-  const clamp = (x, a=0, b=1) => Math.max(a, Math.min(b,x));
-  function drawScreen(time) {
-    const seconds = time*.001;
-    if (analyser && audioData) {
-      analyser.getByteFrequencyData(audioData);
-      const average = (from,to) => {
-        let sum=0; for(let i=from;i<to;i++) sum += audioData[i]||0;
-        return sum / Math.max(1,to-from) / 255;
-      };
-      bass += (average(1,5)-bass) * (average(1,5)>bass ? .36 : .12);
-      mid += (average(5,35)-mid) * (average(5,35)>mid ? .3 : .11);
-      high += (average(35,110)-high) * (average(35,110)>high ? .34 : .12);
-      if (bass > .34 && time-lastBeat > 240) { beatPulse=1; lastBeat=time; beatIndex++; }
-    } else {
-      const beat = seconds*124/60*Math.PI*2;
-      const phase = ((seconds*124/60)%1);
-      bass += ((Math.pow(Math.max(0,Math.cos(beat)), 14)*.82 + .08)-bass)*.16;
-      mid += ((.18+.13*Math.sin(seconds*2.7)**2)-mid)*.08;
-      high += ((.12+.22*Math.max(0,Math.sin(seconds*8.6)))-high)*.1;
-      if (phase < .045 && time-lastBeat > 350) { beatPulse=1; lastBeat=time; beatIndex++; }
-    }
-    beatPulse *= .91;
-    const ctx = vctx, glow = 3 + bass*16;
-    ctx.fillStyle = "#050608"; ctx.fillRect(0,0,320,320);
-    ctx.save(); ctx.translate(160,160);
-    ctx.strokeStyle = "#f3f4f2"; ctx.fillStyle = "#f3f4f2";
-    ctx.lineWidth = 1.6; ctx.lineJoin = "round"; ctx.lineCap = "round";
-    ctx.shadowColor = "#e8f4ff"; ctx.shadowBlur = glow;
-    if (pattern === "filigree") {
-      const wobble = Math.sin(seconds*2.4)*mid*7;
-      for (const sign of [-1,1]) {
-        ctx.save(); ctx.scale(sign,1);
-        ctx.beginPath(); ctx.moveTo(0,132); ctx.bezierCurveTo(13,96, -8,45, 0,-105);
-        ctx.bezierCurveTo(5,-124, 25,-130, 37,-117); ctx.bezierCurveTo(58,-93,25,-67,16,-89);
-        ctx.bezierCurveTo(10,-105,32,-111,34,-98); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0,80); ctx.bezierCurveTo(23,54, 7,14, 17,-11+wobble);
-        ctx.bezierCurveTo(25,-36,58,-31,58,-6); ctx.bezierCurveTo(57,12,39,12,38,0);
-        ctx.bezierCurveTo(37,-9,48,-13,50,-5); ctx.stroke();
-        for(let i=0;i<5;i++){
-          const y=50-i*35, size=8+mid*10;
-          ctx.beginPath(); ctx.moveTo(1,y); ctx.quadraticCurveTo(26,y-11-size,34,y-27-size);
-          ctx.quadraticCurveTo(33,y-6,1,y); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(4,y-2); ctx.lineTo(27,y-21-size); ctx.stroke();
-        }
-        ctx.restore();
-      }
-      ctx.beginPath(); ctx.moveTo(-72,127); ctx.quadraticCurveTo(-49,70,-67,8); ctx.quadraticCurveTo(-79,-40,-55,-101);
-      ctx.bezierCurveTo(-41,-130,-13,-123,0,-108); ctx.bezierCurveTo(18,-126,46,-129,60,-99); ctx.quadraticCurveTo(82,-39,65,8); ctx.quadraticCurveTo(50,72,72,127); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-73,125); ctx.quadraticCurveTo(0,145,73,125); ctx.stroke();
-    } else if (pattern === "spectrum") {
-      ctx.beginPath(); ctx.moveTo(-108,104); ctx.lineTo(-108,-28); ctx.quadraticCurveTo(-108,-107,0,-124);
-      ctx.quadraticCurveTo(108,-107,108,-28); ctx.lineTo(108,104); ctx.stroke();
-      for(let i=0;i<24;i++){
-        const x=-91+i*7.9;
-        const band = analyser && audioData ? Math.floor(2*Math.pow(110/2,i/23)) : Math.floor(1+i*i*.18);
-        const val=analyser && audioData ? (audioData[band]||0)/255 : .2+.24*Math.abs(Math.sin(seconds*2.4+i*.48));
-        const h=7+val*62+Math.sin(seconds*3+i*.3)*high*8;
-        ctx.globalAlpha=.58+.42*val;
-        ctx.fillRect(x,88-h,4,h); ctx.fillRect(x,-88,4,h*.58);
-        ctx.fillRect(-x-4,88-h,4,h); ctx.fillRect(-x-4,-88,4,h*.58);
-      }
-      ctx.globalAlpha=1;
-      ctx.beginPath(); ctx.moveTo(-106,103); ctx.lineTo(106,103); ctx.stroke();
-    } else {
-      const pulse=beatPulse*25;
-      for(let i=0;i<5;i++){
-        const r=25+i*21+pulse*(i/4);
-        ctx.globalAlpha=1-i*.12;
-        ctx.beginPath(); ctx.ellipse(0,0,r,r*(1.12+mid*.08),seconds*.25*(i%2?1:-1),0,Math.PI*2); ctx.stroke();
-      }
-      ctx.globalAlpha=1;
-      for(let i=0;i<8;i++){
-        const a=i*Math.PI/4+seconds*.5, r=47;
-        ctx.save(); ctx.rotate(a);
-        ctx.beginPath(); ctx.ellipse(0,-r,10+mid*9,28+mid*13,0,0,Math.PI*2); ctx.stroke();
-        ctx.restore();
-      }
-      ctx.save(); ctx.rotate(Math.PI/4);
-      ctx.strokeRect(-15,-15,30,30); ctx.restore();
-    }
-    ctx.globalAlpha=1;
-    for(const s of sparkles){
-      const twinkle=Math.max(0,Math.sin(seconds*5+s.phase))*(.2+high*1.8);
-      ctx.globalAlpha=clamp(twinkle);
-      ctx.beginPath(); ctx.arc(s.x-160,s.y-160,1+twinkle*2.2,0,Math.PI*2); ctx.fill();
-      if(twinkle>.7){ctx.beginPath();ctx.moveTo(s.x-164,s.y-160);ctx.lineTo(s.x-156,s.y-160);ctx.moveTo(s.x-160,s.y-164);ctx.lineTo(s.x-160,s.y-156);ctx.stroke();}
-    }
-    ctx.restore(); ctx.globalAlpha=1;
-    screenTexture.needsUpdate = true;
-    objects.pendant.caseGroup.userData.glow.intensity=.3+bass*1.5;
-    objects["bag-charm"].caseGroup.userData.glow.intensity=.3+bass*1.5;
-  }
-  function rebuildMetal() {
-    scene.traverse(obj => {
-      if (obj.isMesh && (obj.material === silver || obj.material === gold)) obj.material = metalMaterial();
-      if (obj.isMesh && (obj.material === wireSilver || obj.material === wireGold)) obj.material = wireMaterial();
-      if (obj.isInstancedMesh && (obj.material === wireSilver || obj.material === wireGold)) obj.material = wireMaterial();
-    });
-  }
-  function resize() {
-    const width=stage.clientWidth, height=stage.clientHeight;
-    renderer.setSize(width,height,false);
-    camera.aspect=width/height; camera.updateProjectionMatrix();
-  }
-  new ResizeObserver(resize).observe(stage);
-  resize();
-  function setConcept(name, updateHash = true) {
-    const selected = name === "bag-charm" ? "bag-charm" : "pendant";
-    Object.entries(objects).forEach(([key,obj]) => { obj.pivot.visible = key === selected; });
-    document.querySelectorAll("[data-concept]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.concept === selected)));
-    if (updateHash && location.hash !== `#${selected}`) history.replaceState(null, "", `#${selected}`);
-    controls.target.set(0, selected === "bag-charm" ? -.4 : -.45, 0);
-    camera.position.z = selected === "bag-charm" ? 9.4 : 7.7;
-  }
-  document.querySelectorAll("[data-concept]").forEach(button => button.addEventListener("click", () => setConcept(button.dataset.concept)));
-  setConcept(location.hash === "#bag-charm" ? "bag-charm" : "pendant");
-  window.addEventListener("hashchange", () => setConcept(location.hash === "#bag-charm" ? "bag-charm" : "pendant", false));
-  document.querySelectorAll("[data-pattern]").forEach(button => button.addEventListener("click", () => {
-    pattern=button.dataset.pattern;
-    document.querySelectorAll("[data-pattern]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
-  }));
-  document.querySelectorAll("[data-metal]").forEach(button => button.addEventListener("click", () => {
-    metal=button.dataset.metal;
-    rebuildMetal();
-    document.querySelectorAll("[data-metal]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
-  }));
-  const rotateInput=document.querySelector("#auto-rotate");
-  const swingInput=document.querySelector("#swing");
-  rotateInput.checked=!reducedMotion;
-  swingInput.checked=false;
-  controls.autoRotate=rotateInput.checked;
-  rotateInput.addEventListener("change",()=>controls.autoRotate=rotateInput.checked);
-  swingInput.addEventListener("change",()=>{ if(reducedMotion && swingInput.checked) swingInput.checked=false; });
-  const togglePanel=()=>panel.hidden=!panel.hidden;
-  document.addEventListener("keydown",event=>{
-    if ((event.ctrlKey||event.metaKey) && event.key.toLowerCase()==="v") { event.preventDefault(); togglePanel(); }
-    if (event.key==="Escape") panel.hidden=true;
-  });
-  document.querySelector("#close-panel").addEventListener("click",()=>panel.hidden=true);
-  renderer.domElement.addEventListener("contextmenu",event=>event.preventDefault());
-  let pressTimer=null, pressOrigin=null, longPressFired=false;
-  renderer.domElement.addEventListener("pointerdown",event=>{
-    if(event.pointerType!=="touch") return;
-    pressOrigin={x:event.clientX,y:event.clientY}; longPressFired=false;
-    clearTimeout(pressTimer);
-    pressTimer=setTimeout(()=>{if(pressOrigin){longPressFired=true;togglePanel();pressOrigin=null;}},550);
-  });
-  renderer.domElement.addEventListener("pointermove",event=>{
-    if(pressOrigin && Math.hypot(event.clientX-pressOrigin.x,event.clientY-pressOrigin.y)>10){clearTimeout(pressTimer);pressOrigin=null;}
-  });
-  ["pointerup","pointercancel","pointerleave"].forEach(type=>renderer.domElement.addEventListener(type,()=>{clearTimeout(pressTimer);pressOrigin=null;}));
-  document.querySelector("#load-track").addEventListener("click",()=>document.querySelector("#track-file").click());
-  document.querySelector("#track-file").addEventListener("change",event=>{
-    const file=event.target.files && event.target.files[0];
-    if(!file) return;
-    audio.src=URL.createObjectURL(file);
-    audio.load(); trackLoaded=true;
-    setSoundStatus("ready", file.name);
-    playButton.textContent = translations[language].play;
-  });
-  async function startAudio() {
-    if(!audioContext){
-      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-      if(!AudioContextClass) { setSoundStatus("unsupported"); return false; }
-      audioContext=new AudioContextClass();
-      analyser=audioContext.createAnalyser();
-      analyser.fftSize=512; analyser.smoothingTimeConstant=.72;
-      audioData=new Uint8Array(analyser.frequencyBinCount);
-      audioSource=audioContext.createMediaElementSource(audio);
-      audioSource.connect(analyser); analyser.connect(audioContext.destination);
-    }
-    await audioContext.resume();
-    return true;
-  }
-  document.querySelector("#play-track").addEventListener("click",async()=>{
-    if(!trackLoaded){ setSoundStatus("waiting"); return; }
-    try {
-      if(!audio.paused){audio.pause();playButton.textContent=translations[language].play;setSoundStatus("paused");return;}
-      if(!await startAudio()) return;
-      await audio.play();
-      playButton.textContent=translations[language].pause; setSoundStatus("playing");
-    } catch(error) {
-      setSoundStatus("audioError", error.message);
-    }
-  });
-  audio.addEventListener("ended",()=>{playButton.textContent=translations[language].play;setSoundStatus("ended");});
-  audio.addEventListener("error",()=>{if(trackLoaded)setSoundStatus("loadError");});
-  const clock=new THREE.Clock();
-  function animate() {
-    requestAnimationFrame(animate);
-    const elapsed=clock.getElapsedTime(), t=performance.now();
-    drawScreen(t);
-    controls.update();
-    if(swingInput.checked && !reducedMotion){
-      const sway=Math.sin(elapsed*1.35)*.045;
-      objects.pendant.pivot.rotation.z=sway*.5;
-      objects["bag-charm"].pivot.rotation.z=sway;
-      objects["bag-charm"].tassels.forEach((tassel,i)=>{
-        tassel.group.rotation.z=Math.sin(elapsed*1.7+tassel.phase)*.055;
+
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open("juli-inspiration-gallery", 1);
+        request.onupgradeneeded = () => {
+          const store = request.result.createObjectStore("items", { keyPath: "id" });
+          store.createIndex("category", "category");
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
       });
-    } else {
-      objects.pendant.pivot.rotation.z=0;
-      objects["bag-charm"].pivot.rotation.z=0;
-      objects["bag-charm"].tassels.forEach(t=>t.group.rotation.z=0);
     }
-    renderer.render(scene,camera);
-  }
-  animate();
-}
-</script>
+
+    async function loadUploads() {
+      try {
+        db = await openDatabase();
+        const records = await new Promise((resolve, reject) => {
+          const request = db.transaction("items").objectStore("items").getAll();
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        uploads = records
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .map(record => ({
+            id: record.id,
+            title: record.title,
+            category: record.category,
+            note: record.note,
+            type: record.type,
+            src: URL.createObjectURL(record.blob),
+            height: record.height
+          }));
+      } catch (_) {
+        uploads = [];
+      }
+      render();
+    }
+
+    function inferCategory(fileName) {
+      const name = fileName.toLowerCase();
+      const rules = [
+        ["Moda", /fashion|moda|outfit|style|ropa|dress|bag|bolso|jewel|accesorio/],
+        ["Interior", /interior|decor|casa|home|room|mueble|arquitectura|architecture/],
+        ["Naturaleza", /nature|naturaleza|flower|flores|forest|bosque|plant|plants|garden|jardin|paisaje|landscape/],
+        ["Viajes", /travel|viaje|trip|city|ciudad|beach|playa|hotel|vacaciones|holiday/],
+        ["Comida", /food|comida|recipe|receta|coffee|cafe|restaurant|mesa|dish/],
+        ["Arte", /art|arte|painting|pintura|gallery|museum|museo|sculpture|fotografia|photo/],
+        ["Diseño", /design|diseño|graphic|grafico|brand|logo|typography|tipografia|product|producto|mueble/]
+      ];
+      for (const [category, pattern] of rules) if (pattern.test(name)) return category;
+      return "Otros";
+    }
+
+    function openModal() { modal.classList.add("open"); titleInput.value = ""; noteInput.value = ""; }
+    function closeModal() {
+      modal.classList.remove("open");
+      pendingFiles = [];
+      fileInput.value = "";
+      saveButton.disabled = true;
+    }
+    function toast(message) {
+      const el = document.querySelector("#toast");
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function setFiles(files) {
+      pendingFiles = Array.from(files).filter(file => file.type.startsWith("image/") || file.type.startsWith("video/"));
+      if (!pendingFiles.length) return;
+      pendingUrls = pendingFiles.map(file => URL.createObjectURL(file));
+      const combinedName = pendingFiles.map(file => file.name).join(" ");
+      categoryInput.value = inferCategory(combinedName);
+      titleInput.value = pendingFiles.length === 1 ? pendingFiles[0].name.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ") : `${pendingFiles.length} archivos inspiradores`;
+      saveButton.disabled = false;
+    }
+
+    function renderCollections() {
+      const allItems = [...uploads, ...seeded];
+      const collectionEl = document.querySelector("#collections");
+      collectionEl.innerHTML = "";
+      categories.forEach(category => {
+        const count = allItems.filter(item => item.category === category.name).length;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `collection${activeCategory === category.name ? " active" : ""}`;
+        button.innerHTML = `<span class="collection-dot" style="background:${category.color}"></span><span>${category.name}</span><span class="collection-count">${count}</span>`;
+        button.addEventListener("click", () => { activeCategory = category.name; render(); });
+        collectionEl.appendChild(button);
+      });
+    }
+
+    function renderFilters() {
+      const filterEl = document.querySelector("#filters");
+      filterEl.innerHTML = "";
+      ["Todo", ...categories.map(c => c.name)].forEach(name => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `filter${activeCategory === name ? " active" : ""}`;
+        button.textContent = name;
+        button.addEventListener("click", () => { activeCategory = name; render(); });
+        filterEl.appendChild(button);
+      });
+    }
+
+    function render() {
+      renderCollections();
+      renderFilters();
+      document.querySelector("#view-title").textContent = activeCategory === "Todo" ? "Mi inspiración" : activeCategory;
+      const query = document.querySelector("#search").value.trim().toLowerCase();
+      const allItems = [...uploads, ...seeded];
+      const visible = allItems.filter(item =>
+        (activeCategory === "Todo" || item.category === activeCategory) &&
+        (!query || `${item.title} ${item.category} ${item.note || ""}`.toLowerCase().includes(query))
+      );
+      document.querySelector("#item-total").textContent = `${visible.length} elementos`;
+      gallery.innerHTML = "";
+      empty.classList.toggle("show", visible.length === 0);
+      gallery.style.display = visible.length ? "block" : "none";
+      visible.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "card";
+        if (item.type === "video") {
+          const video = document.createElement("video");
+          video.src = item.src;
+          video.muted = true;
+          video.loop = true;
+          video.playsInline = true;
+          video.preload = "metadata";
+          card.appendChild(video);
+        } else {
+          const img = document.createElement("img");
+          img.src = item.src;
+          img.alt = item.title;
+          img.loading = "lazy";
+          img.style.height = `${item.height || 300}px`;
+          img.style.objectFit = "cover";
+          card.appendChild(img);
+        }
+        const category = document.createElement("span");
+        category.className = "card-category";
+        category.textContent = item.category;
+        card.appendChild(category);
+        const overlay = document.createElement("div");
+        overlay.className = "card-overlay";
+        overlay.innerHTML = `<span class="card-title"></span><span class="card-meta"></span>`;
+        overlay.querySelector(".card-title").textContent = item.title;
+        overlay.querySelector(".card-meta").textContent = item.note || item.category;
+        card.appendChild(overlay);
+        card.addEventListener("mouseenter", () => card.querySelector("video")?.play().catch(() => {}));
+        card.addEventListener("mouseleave", () => {
+          const video = card.querySelector("video");
+          if (video) video.pause();
+        });
+        gallery.appendChild(card);
+      });
+    }
+
+    document.querySelector("#open-upload").addEventListener("click", openModal);
+    document.querySelector("#close-modal").addEventListener("click", closeModal);
+    document.querySelector("#cancel-upload").addEventListener("click", closeModal);
+    modal.addEventListener("click", event => { if (event.target === modal) closeModal(); });
+    document.querySelector("#browse").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", event => setFiles(event.target.files));
+    const dropzone = document.querySelector("#dropzone");
+    ["dragenter","dragover"].forEach(name => dropzone.addEventListener(name, event => { event.preventDefault(); dropzone.classList.add("dragging"); }));
+    ["dragleave","drop"].forEach(name => dropzone.addEventListener(name, event => { event.preventDefault(); dropzone.classList.remove("dragging"); }));
+    dropzone.addEventListener("drop", event => setFiles(event.dataTransfer.files));
+    document.querySelector("#search").addEventListener("input", render);
+
+    saveButton.addEventListener("click", () => {
+      const category = categoryInput.value;
+      const count = pendingFiles.length;
+      pendingFiles.forEach((file, index) => {
+        const id = `upload-${Date.now()}-${index}`;
+        const item = {
+          id,
+          title: pendingFiles.length === 1 ? titleInput.value.trim() || file.name : titleInput.value.trim() || file.name,
+          category,
+          note: noteInput.value.trim(),
+          type: file.type.startsWith("video/") ? "video" : "image",
+          src: pendingUrls[index],
+          height: 280 + (index * 47) % 170
+        };
+        uploads.unshift(item);
+        if (db) {
+          const transaction = db.transaction("items", "readwrite");
+          transaction.objectStore("items").put({
+            id,
+            title: item.title,
+            category: item.category,
+            note: item.note,
+            type: item.type,
+            height: item.height,
+            blob: file,
+            createdAt: Date.now()
+          });
+          transaction.oncomplete = () => loadUploads();
+        }
+      });
+      closeModal();
+      activeCategory = "Todo";
+      render();
+      toast(count === 1 ? "Inspiración agregada" : "Contenido agregado");
+    });
+
+    document.addEventListener("keydown", event => { if (event.key === "Escape" && modal.classList.contains("open")) closeModal(); });
+    loadUploads();
+  })();
+  </script>
 </body>
 </html>
