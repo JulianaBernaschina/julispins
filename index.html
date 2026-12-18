@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Digital Jewelry</title>
+<style>
+  :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #ebe5dd; }
+  #stage { position: fixed; inset: 0; touch-action: none; }
+  #stage canvas { display: block; width: 100%; height: 100%; outline: none; }
+  .selector, .panel {
+    position: fixed; z-index: 2; border: 1px solid rgba(75, 58, 48, .12);
+    box-shadow: 0 12px 40px rgba(64, 46, 34, .12); backdrop-filter: blur(18px);
+  }
+  .selector { top: 20px; left: 20px; display: flex; padding: 5px; border-radius: 999px; background: rgba(255, 253, 250, .82); }
+  .selector button { border: 0; color: #766b64; background: transparent; padding: 10px 15px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .selector button[aria-pressed="true"] { color: #312722; background: #fff; box-shadow: 0 2px 8px rgba(57, 41, 31, .12); }
+  .panel { top: 20px; right: 20px; width: min(320px, calc(100vw - 40px)); padding: 19px; border-radius: 20px; color: #403832; background: rgba(255, 253, 250, .91); }
+  .panel[hidden] { display: none; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .panel h1 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: .01em; }
+  #close-panel { width: 30px; height: 30px; border: 0; border-radius: 50%; color: #71655c; background: #f0ebe6; font-size: 19px; cursor: pointer; }
+  fieldset { margin: 0; padding: 12px 0; border: 0; border-top: 1px solid #e8e1da; }
+  legend { padding: 0 0 9px; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #9a8d83; }
+  .options { display: flex; gap: 8px; }
+  .options button, .sound-row button { padding: 8px 11px; border: 1px solid #e4dcd4; border-radius: 999px; color: #645950; background: #fffdfa; font: inherit; font-size: 12px; cursor: pointer; }
+  .options button[aria-pressed="true"] { color: #fff; border-color: #51443b; background: #51443b; }
+  .checks { display: flex; gap: 18px; font-size: 13px; }
+  .checks label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+  input[type="checkbox"] { accent-color: #75584b; }
+  .sound-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sound-row button { background: #f4efea; }
+  .sound-row input { display: none; }
+  #sound-status { width: 100%; color: #887b71; font-size: 11px; padding-left: 2px; }
+  @media (max-width: 520px) {
+    .selector { top: 12px; left: 12px; }
+    .selector button { padding: 9px 11px; font-size: 12px; }
+    .panel { top: 72px; right: 12px; }
+  }
+</style>
+</head>
+<body>
+<div id="stage" aria-label="Interactive 3D digital jewelry"></div>
+<nav class="selector" aria-label="Choose jewelry concept">
+  <button type="button" data-concept="pendant" aria-pressed="true">Wire-wrapped pendant</button>
+  <button type="button" data-concept="bag-charm" aria-pressed="false">Norigae bag charm</button>
+</nav>
+<section class="panel" id="properties" aria-label="Visualizer properties" hidden>
+  <div class="panel-head"><h1>Visualizer settings</h1><button id="close-panel" type="button" aria-label="Close settings">×</button></div>
+  <fieldset><legend>Screen pattern</legend><div class="options">
+    <button type="button" data-pattern="filigree" aria-pressed="true">Filigree</button>
+    <button type="button" data-pattern="spectrum" aria-pressed="false">Spectrum</button>
+    <button type="button" data-pattern="rings" aria-pressed="false">Rings</button>
+  </div></fieldset>
+  <fieldset><legend>Frame metal</legend><div class="options">
+    <button type="button" data-metal="silver" aria-pressed="true">Silver</button>
+    <button type="button" data-metal="gold" aria-pressed="false">Gold</button>
+  </div></fieldset>
+  <fieldset><legend>Sound</legend><div class="sound-row">
+    <button id="load-track" type="button">Load a track</button><input id="track-file" type="file" accept="audio/*">
+    <button id="play-track" type="button">Play</button><span id="sound-status">Simulated · 124 BPM</span>
+  </div></fieldset>
+  <fieldset><legend>Motion</legend><div class="checks">
+    <label><input id="auto-rotate" type="checkbox" checked> Auto-rotate</label>
+    <label><input id="swing" type="checkbox"> Swing</label>
+  </div></fieldset>
+</section>
+<audio id="audio" preload="none" crossorigin="anonymous"></audio>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+  const stage = document.querySelector("#stage");
+  const panel = document.querySelector("#properties");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setClearColor(0xebe5dd, 1);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  stage.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xebe5dd);
+  const camera = new THREE.PerspectiveCamera(35, 1, .1, 100);
+  camera.position.set(0, .15, 7.7);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = .06;
+  controls.target.set(0, .05, 0);
+  controls.autoRotate = !reducedMotion;
+  controls.autoRotateSpeed = .65;
+  controls.minDistance = 3.8;
+  controls.maxDistance = 12;
+
+  scene.add(new THREE.AmbientLight(0xffffff, .68));
+  const key = new THREE.DirectionalLight(0xfff4e4, 2.1);
+  key.position.set(-3, 5, 6);
+  scene.add(key);
+  const pinkRim = new THREE.PointLight(0xffa4c9, 1.1, 10);
+  pinkRim.position.set(-3, 1, -2);
+  scene.add(pinkRim);
+  const cyanRim = new THREE.PointLight(0x78d9e8, 1.15, 10);
+  cyanRim.position.set(3, -1, -2);
+  scene.add(cyanRim);
+
+  const envCanvas = document.createElement("canvas");
+  envCanvas.width = 512; envCanvas.height = 256;
+  const envCtx = envCanvas.getContext("2d");
+  const envGradient = envCtx.createLinearGradient(0, 0, 0, 256);
+  envGradient.addColorStop(0, "#f7e9d8"); envGradient.addColorStop(.48, "#b8a99d"); envGradient.addColorStop(1, "#e4d8cc");
+  envCtx.fillStyle = envGradient; envCtx.fillRect(0, 0, 512, 256);
+  [[75, 65, 50, "#fff8e9"], [245, 120, 80, "#f1c6c8"], [440, 68, 42, "#c8e7e6"], [340, 210, 80, "#fff4df"]].forEach(([x,y,r,c]) => {
+    const glow = envCtx.createRadialGradient(x, y, 0, x, y, r);
+    glow.addColorStop(0, c); glow.addColorStop(1, "transparent");
+    envCtx.fillStyle = glow; envCtx.fillRect(x-r, y-r, r*2, r*2);
+  });
+  const envTexture = new THREE.CanvasTexture(envCanvas);
+  envTexture.mapping = THREE.EquirectangularReflectionMapping;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromEquirectangular(envTexture).texture;
+  envTexture.dispose();
+  pmrem.dispose();
+
+  const visualCanvas = document.createElement("canvas");
+  visualCanvas.width = visualCanvas.height = 320;
+  const vctx = visualCanvas.getContext("2d");
+  const screenTexture = new THREE.CanvasTexture(visualCanvas);
+  screenTexture.encoding = THREE.sRGBEncoding;
+  screenTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const screenMaterial = new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false });
+  const silver = new THREE.MeshStandardMaterial({ color: 0xdcdde2, metalness: 1, roughness: .22, envMapIntensity: 1.25 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd9b46c, metalness: 1, roughness: .22, envMapIntensity: 1.25 });
+  const wireSilver = new THREE.MeshStandardMaterial({ color: 0xd9dbe0, metalness: .9, roughness: .2, envMapIntensity: 1.4 });
+  const wireGold = new THREE.MeshStandardMaterial({ color: 0xd9b46c, metalness: .9, roughness: .21, envMapIntensity: 1.3 });
+  const burgundy = new THREE.MeshBasicMaterial({ color: 0x3f0812 });
+  const darkBoard = new THREE.MeshStandardMaterial({ color: 0x101215, roughness: .58, metalness: .12 });
+  const clearShell = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .12, transmission: .1, transparent: true, opacity: .3, depthWrite: false, clearcoat: 1, clearcoatRoughness: .08, metalness: 0 });
+  let metal = "silver";
+  const metalMaterial = () => metal === "gold" ? gold : silver;
+  const wireMaterial = () => metal === "gold" ? wireGold : wireSilver;
+  const objects = {};
+  const tasselLines = [];
+  const pointBass = new THREE.PointLight(0xffffff, .35, 2.3);
+
+  function tube(points, radius, material, parent, segments = 100) {
+    const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, segments, radius, 8, false), material);
+    parent.add(mesh);
+    return mesh;
+  }
+  function circleWire(parent, cx, cy, z, rx, ry, material, radius = .018) {
+    const points = [];
+    for (let i = 0; i <= 96; i++) {
+      const a = i / 96 * Math.PI * 2;
+      points.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a), z]);
+    }
+    return tube(points, radius, material, parent, 128);
+  }
+  function roundedShape(size, radius) {
+    const s = size, r = radius, shape = new THREE.Shape();
+    shape.moveTo(-s+r, -s); shape.lineTo(s-r, -s); shape.quadraticCurveTo(s, -s, s, -s+r);
+    shape.lineTo(s, s-r); shape.quadraticCurveTo(s, s, s-r, s); shape.lineTo(-s+r, s);
+    shape.quadraticCurveTo(-s, s, -s, s-r); shape.lineTo(-s, -s+r); shape.quadraticCurveTo(-s, -s, -s+r, -s);
+    return shape;
+  }
+  function coil(parent, horizontal, at, length, zmid, material) {
+    const pts = [], turns = 34, edge = .704;
+    for (let i = 0; i <= turns * 10; i++) {
+      const t = i / (turns * 10), a = t * turns * Math.PI * 2;
+      const along = -length / 2 + t * length;
+      const offset = .105 * Math.cos(a), z = zmid + .105 * Math.sin(a);
+      pts.push(horizontal ? [along, at + offset, z] : [at + offset, along, z]);
+    }
+    tube(pts, .012, material, parent, 500);
+  }
+  function spiral(parent, x, y, z, radius, material, phase = 0) {
+    const pts = [];
+    for (let i = 0; i <= 110; i++) {
+      const t = i / 110, a = phase + t * Math.PI * 4.5, r = radius * (.04 + .96*t);
+      pts.push([x + Math.cos(a)*r, y + Math.sin(a)*r, z + .018*Math.sin(a*2)]);
+    }
+    return tube(pts, .012, material, parent, 150);
+  }
+  function createWrappedCase(parent) {
+    const group = new THREE.Group();
+    parent.add(group);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, .08), darkBoard);
+    group.add(board);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), screenMaterial);
+    screen.position.set(0, 0, .044);
+    group.add(screen);
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.13, 1.13), new THREE.MeshPhysicalMaterial({
+      color: 0xffffff, transparent: true, opacity: .1, roughness: .05, clearcoat: 1, depthWrite: false
+    }));
+    glass.position.z = .048;
+    group.add(glass);
+    const port = new THREE.Mesh(new THREE.BoxGeometry(.27, .075, .13), new THREE.MeshStandardMaterial({ color: 0x25282b, metalness: .65, roughness: .33 }));
+    port.position.set(0, -.655, 0);
+    group.add(port);
+    const shellGeo = new THREE.ExtrudeGeometry(roundedShape(.68, .14), { depth: .14, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: .035, bevelThickness: .025, curveSegments: 8 });
+    shellGeo.translate(0, 0, -.07);
+    group.add(new THREE.Mesh(shellGeo, clearShell));
+    const m = wireMaterial();
+    circleWire(group, 0, 0, .125, .715, .715, m);
+    circleWire(group, 0, 0, -.125, .715, .715, m);
+    coil(group, false, -.707, 1.25, 0, m);
+    coil(group, false, .707, 1.25, 0, m);
+    coil(group, true, -.707, 1.25, 0, m);
+    tube([[-.7,.5,.13],[-.58,.65,.14],[-.35,.54,.16],[-.15,.28,.16],[.08,.12,.16],[.35,.18,.16],[.58,.4,.16],[.72,.6,.13]], .014, m, group, 100);
+    spiral(group, .65, .57, .15, .12, m, .3);
+    tube([[-.67,-.38,.14],[-.52,-.62,.16],[-.28,-.48,.16],[0,-.28,.16],[.26,-.36,.16],[.55,-.58,.15],[.7,-.68,.13]], .014, m, group, 100);
+    spiral(group, -.67, -.39, .15, .1, m, 2);
+    tube([[-.7,.63,-.14],[.52,-.58,-.15],[-.66,-.53,-.15],[.69,.62,-.14]], .014, m, group, 140);
+    tube([[-.35,.68,.12],[-.2,.83,.15],[0,.91,.16],[.2,.83,.15],[.35,.68,.12]], .022, m, group, 80);
+    tube([[-.16,.85,.16],[-.08,.98,.17],[0,1.03,.17],[.08,.98,.17],[.16,.85,.16]], .02, m, group, 60);
+    for (let i = 0; i < 10; i++) {
+      const x = -.16 + i*.035;
+      const y = .875 + .045*Math.sin(i/9*Math.PI*2);
+      circleWire(group, x, y, .18, .012, .04, m, .008);
+    }
+    const bail = [];
+    for (let i = 0; i <= 64; i++) {
+      const a = i/64*Math.PI*2;
+      bail.push([.02 + .025*Math.sin(a), 1.13 + .18*Math.cos(a), .15 + .11*Math.sin(a)]);
+    }
+    tube(bail, .025, m, group, 80);
+    const glow = new THREE.PointLight(0xffffff, .4, 1.7);
+    glow.position.set(0, .12, .31);
+    group.add(glow);
+    group.userData.glow = glow;
+    return group;
+  }
+  function createLinkChain(parent, points, count, material) {
+    const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+    const linkGeo = new THREE.TorusGeometry(.045, .012, 8, 14);
+    linkGeo.scale(1.45, .8, 1);
+    const links = new THREE.InstancedMesh(linkGeo, material, count);
+    const dummy = new THREE.Object3D(), tangent = new THREE.Vector3(), up = new THREE.Vector3(0,0,1);
+    for (let i = 0; i < count; i++) {
+      const t = i/(count-1), pos = curve.getPoint(t);
+      tangent.copy(curve.getTangent(t)).normalize();
+      dummy.position.copy(pos);
+      dummy.quaternion.setFromUnitVectors(up, tangent);
+      dummy.rotateY(i%2 ? Math.PI/2 : 0);
+      dummy.updateMatrix();
+      links.setMatrixAt(i, dummy.matrix);
+    }
+    parent.add(links);
+  }
+  function addBailConnector(parent, material, y = 1.1) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.105, .018, 8, 32), material);
+    ring.position.set(0, y, .13);
+    parent.add(ring);
+  }
+  function makePendant() {
+    const pivot = new THREE.Group(), content = new THREE.Group();
+    content.position.y = -1.3; pivot.add(content); scene.add(pivot);
+    const c = createWrappedCase(content);
+    const chainMat = wireMaterial();
+    createLinkChain(content, [[-.04,1.12,.1],[-.22,1.48,.08],[-.75,2.0,.04],[-1.42,2.28,0]], 52, chainMat);
+    createLinkChain(content, [[.04,1.12,.1],[.22,1.48,.08],[.75,2.0,.04],[1.42,2.28,0]], 52, chainMat);
+    addBailConnector(content, chainMat, 1.12);
+    return { pivot, content, caseGroup: c, tassels: [] };
+  }
+  function makeClover(parent, x, y, material) {
+    for (let i = 0; i < 3; i++) {
+      const a = i*Math.PI*2/3 - Math.PI/2;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(.105, .018, 8, 24), material);
+      ring.position.set(x + Math.cos(a)*.09, y + Math.sin(a)*.09, .04);
+      parent.add(ring);
+    }
+  }
+  function makeTassel(parent, x, y, phase) {
+    const group = new THREE.Group();
+    group.position.set(x,y,0);
+    parent.add(group);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.085,.12,.15,16), wireGold);
+    cap.position.y = -.075; group.add(cap);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.075,16), burgundy);
+    band.position.y = -.17; group.add(band);
+    const strandMat = new THREE.MeshBasicMaterial({ color: 0x3f0812 });
+    const strands = [];
+    const count = 40;
+    for (let i = 0; i < count; i++) {
+      const a = i/count*Math.PI*2;
+      const sway = .035*Math.sin(phase + a);
+      const length = .53 + .06*Math.sin(i*12.98);
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(Math.cos(a)*.065, -.21, Math.sin(a)*.065),
+        new THREE.Vector3(Math.cos(a)*(.12+sway), -.21-length*.48, Math.sin(a)*(.09+sway)),
+        new THREE.Vector3(Math.cos(a)*(.18+sway), -.21-length, Math.sin(a)*(.13+sway))
+      ]);
+      const line = new THREE.Mesh(new THREE.TubeGeometry(curve, 8, .006, 4, false), strandMat);
+      group.add(line);
+      strands.push({ line, a, length, phase: phase + i*.13 });
+    }
+    tasselLines.push({ group, strands, phase });
+    return group;
+  }
+  function makeBagCharm() {
+    const pivot = new THREE.Group(), content = new THREE.Group();
+    content.position.y = -1.05; pivot.add(content); scene.add(pivot);
+    const cordPoints = [];
+    for (let i = 0; i <= 80; i++) {
+      const a = Math.PI + i/80*Math.PI*2;
+      cordPoints.push([.4*Math.cos(a), 2.45 + .62*Math.sin(a), 0]);
+    }
+    tube(cordPoints, .045, burgundy, content, 100);
+    const cordBand = new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.105,18), wireGold);
+    cordBand.position.set(0,1.8,.02); content.add(cordBand);
+    tube([[-.34,1.65,.05],[-.2,1.82,.08],[0,1.68,.1],[.2,1.82,.08],[.34,1.65,.05],[-.02,1.54,.1],[-.34,1.65,.05]], .038, burgundy, content, 100);
+    const knotMaterial = wireMaterial();
+    for (let row = -1; row <= 1; row++) for (let col = -1; col <= 1; col++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(.082,.017,8,24), burgundy);
+      ring.position.set(col*.105, 1.34 + row*.105, .08);
+      ring.rotation.z = Math.PI/4;
+      content.add(ring);
+    }
+    circleWire(content, 0, 1.34, .1, .15, .15, knotMaterial, .013);
+    makeClover(content,-.48,1.34,wireGold); makeClover(content,.48,1.34,wireGold);
+    const c = createWrappedCase(content);
+    c.position.y = -.02;
+    addBailConnector(content, knotMaterial, .98);
+    const jump = new THREE.Mesh(new THREE.TorusGeometry(.09,.016,8,28), wireGold);
+    jump.position.set(0,-.76,.1); content.add(jump);
+    tube([[0,-.65,.12],[0,-.7,.14],[0,-.76,.14]], .016, wireGold, content, 20);
+    tube([[-.12,-.84,.08],[0,-.94,.12],[.12,-.84,.08],[0,-1.03,.1],[-.12,-.84,.08]], .025, burgundy, content, 60);
+    for (let i = 0; i < 5; i++) makeTassel(content, (i-2)*.19, -1.1, i*.9);
+    return { pivot, content, caseGroup: c, tassels: tasselLines };
+  }
+  objects.pendant = makePendant();
+  objects["bag-charm"] = makeBagCharm();
+  objects["bag-charm"].pivot.visible = false;
+
+  let pattern = "filigree";
+  const sparkles = Array.from({length: 30}, (_,i) => ({
+    x: 28 + ((i*73+19)%264), y: 22 + ((i*131+47)%276), phase: i*1.73
+  }));
+  let bass = 0, mid = 0, high = 0, beatPulse = 0, lastBeat = 0, beatIndex = 0;
+  let audioContext = null, analyser = null, audioSource = null, audioData = null;
+  const audio = document.querySelector("#audio");
+  const status = document.querySelector("#sound-status");
+  let trackLoaded = false;
+  const clamp = (x, a=0, b=1) => Math.max(a, Math.min(b,x));
+  function drawScreen(time) {
+    const seconds = time*.001;
+    if (analyser && audioData) {
+      analyser.getByteFrequencyData(audioData);
+      const average = (from,to) => {
+        let sum=0; for(let i=from;i<to;i++) sum += audioData[i]||0;
+        return sum / Math.max(1,to-from) / 255;
+      };
+      bass += (average(1,5)-bass) * (average(1,5)>bass ? .36 : .12);
+      mid += (average(5,35)-mid) * (average(5,35)>mid ? .3 : .11);
+      high += (average(35,110)-high) * (average(35,110)>high ? .34 : .12);
+      if (bass > .34 && time-lastBeat > 240) { beatPulse=1; lastBeat=time; beatIndex++; }
+    } else {
+      const beat = seconds*124/60*Math.PI*2;
+      const phase = ((seconds*124/60)%1);
+      bass += ((Math.pow(Math.max(0,Math.cos(beat)), 14)*.82 + .08)-bass)*.16;
+      mid += ((.18+.13*Math.sin(seconds*2.7)**2)-mid)*.08;
+      high += ((.12+.22*Math.max(0,Math.sin(seconds*8.6)))-high)*.1;
+      if (phase < .045 && time-lastBeat > 350) { beatPulse=1; lastBeat=time; beatIndex++; }
+    }
+    beatPulse *= .91;
+    const ctx = vctx, glow = 3 + bass*16;
+    ctx.fillStyle = "#050608"; ctx.fillRect(0,0,320,320);
+    ctx.save(); ctx.translate(160,160);
+    ctx.strokeStyle = "#f3f4f2"; ctx.fillStyle = "#f3f4f2";
+    ctx.lineWidth = 1.6; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.shadowColor = "#e8f4ff"; ctx.shadowBlur = glow;
+    if (pattern === "filigree") {
+      const wobble = Math.sin(seconds*2.4)*mid*7;
+      for (const sign of [-1,1]) {
+        ctx.save(); ctx.scale(sign,1);
+        ctx.beginPath(); ctx.moveTo(0,132); ctx.bezierCurveTo(13,96, -8,45, 0,-105);
+        ctx.bezierCurveTo(5,-124, 25,-130, 37,-117); ctx.bezierCurveTo(58,-93,25,-67,16,-89);
+        ctx.bezierCurveTo(10,-105,32,-111,34,-98); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0,80); ctx.bezierCurveTo(23,54, 7,14, 17,-11+wobble);
+        ctx.bezierCurveTo(25,-36,58,-31,58,-6); ctx.bezierCurveTo(57,12,39,12,38,0);
+        ctx.bezierCurveTo(37,-9,48,-13,50,-5); ctx.stroke();
+        for(let i=0;i<5;i++){
+          const y=50-i*35, size=8+mid*10;
+          ctx.beginPath(); ctx.moveTo(1,y); ctx.quadraticCurveTo(26,y-11-size,34,y-27-size);
+          ctx.quadraticCurveTo(33,y-6,1,y); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(4,y-2); ctx.lineTo(27,y-21-size); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.beginPath(); ctx.moveTo(-72,127); ctx.quadraticCurveTo(-49,70,-67,8); ctx.quadraticCurveTo(-79,-40,-55,-101);
+      ctx.bezierCurveTo(-41,-130,-13,-123,0,-108); ctx.bezierCurveTo(18,-126,46,-129,60,-99); ctx.quadraticCurveTo(82,-39,65,8); ctx.quadraticCurveTo(50,72,72,127); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-73,125); ctx.quadraticCurveTo(0,145,73,125); ctx.stroke();
+    } else if (pattern === "spectrum") {
+      ctx.beginPath(); ctx.moveTo(-108,104); ctx.lineTo(-108,-28); ctx.quadraticCurveTo(-108,-107,0,-124);
+      ctx.quadraticCurveTo(108,-107,108,-28); ctx.lineTo(108,104); ctx.stroke();
+      for(let i=0;i<24;i++){
+        const x=-91+i*7.9;
+        const band = analyser && audioData ? Math.floor(2*Math.pow(110/2,i/23)) : Math.floor(1+i*i*.18);
+        const val=analyser && audioData ? (audioData[band]||0)/255 : .2+.24*Math.abs(Math.sin(seconds*2.4+i*.48));
+        const h=7+val*62+Math.sin(seconds*3+i*.3)*high*8;
+        ctx.globalAlpha=.58+.42*val;
+        ctx.fillRect(x,88-h,4,h); ctx.fillRect(x,-88,4,h*.58);
+        ctx.fillRect(-x-4,88-h,4,h); ctx.fillRect(-x-4,-88,4,h*.58);
+      }
+      ctx.globalAlpha=1;
+      ctx.beginPath(); ctx.moveTo(-106,103); ctx.lineTo(106,103); ctx.stroke();
+    } else {
+      const pulse=beatPulse*25;
+      for(let i=0;i<5;i++){
+        const r=25+i*21+pulse*(i/4);
+        ctx.globalAlpha=1-i*.12;
+        ctx.beginPath(); ctx.ellipse(0,0,r,r*(1.12+mid*.08),seconds*.25*(i%2?1:-1),0,Math.PI*2); ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4+seconds*.5, r=47;
+        ctx.save(); ctx.rotate(a);
+        ctx.beginPath(); ctx.ellipse(0,-r,10+mid*9,28+mid*13,0,0,Math.PI*2); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.save(); ctx.rotate(Math.PI/4);
+      ctx.strokeRect(-15,-15,30,30); ctx.restore();
+    }
+    ctx.globalAlpha=1;
+    for(const s of sparkles){
+      const twinkle=Math.max(0,Math.sin(seconds*5+s.phase))*(.2+high*1.8);
+      ctx.globalAlpha=clamp(twinkle);
+      ctx.beginPath(); ctx.arc(s.x-160,s.y-160,1+twinkle*2.2,0,Math.PI*2); ctx.fill();
+      if(twinkle>.7){ctx.beginPath();ctx.moveTo(s.x-164,s.y-160);ctx.lineTo(s.x-156,s.y-160);ctx.moveTo(s.x-160,s.y-164);ctx.lineTo(s.x-160,s.y-156);ctx.stroke();}
+    }
+    ctx.restore(); ctx.globalAlpha=1;
+    screenTexture.needsUpdate = true;
+    objects.pendant.caseGroup.userData.glow.intensity=.3+bass*1.5;
+    objects["bag-charm"].caseGroup.userData.glow.intensity=.3+bass*1.5;
+  }
+  function rebuildMetal() {
+    scene.traverse(obj => {
+      if (obj.isMesh && (obj.material === silver || obj.material === gold)) obj.material = metalMaterial();
+      if (obj.isMesh && (obj.material === wireSilver || obj.material === wireGold)) obj.material = wireMaterial();
+      if (obj.isInstancedMesh && (obj.material === wireSilver || obj.material === wireGold)) obj.material = wireMaterial();
+    });
+  }
+  function resize() {
+    const width=stage.clientWidth, height=stage.clientHeight;
+    renderer.setSize(width,height,false);
+    camera.aspect=width/height; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(stage);
+  resize();
+  function setConcept(name, updateHash = true) {
+    const selected = name === "bag-charm" ? "bag-charm" : "pendant";
+    Object.entries(objects).forEach(([key,obj]) => { obj.pivot.visible = key === selected; });
+    document.querySelectorAll("[data-concept]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.concept === selected)));
+    if (updateHash && location.hash !== `#${selected}`) history.replaceState(null, "", `#${selected}`);
+    controls.target.set(0, selected === "bag-charm" ? -.4 : -.45, 0);
+    camera.position.z = selected === "bag-charm" ? 9.4 : 7.7;
+  }
+  document.querySelectorAll("[data-concept]").forEach(button => button.addEventListener("click", () => setConcept(button.dataset.concept)));
+  setConcept(location.hash === "#bag-charm" ? "bag-charm" : "pendant");
+  window.addEventListener("hashchange", () => setConcept(location.hash === "#bag-charm" ? "bag-charm" : "pendant", false));
+  document.querySelectorAll("[data-pattern]").forEach(button => button.addEventListener("click", () => {
+    pattern=button.dataset.pattern;
+    document.querySelectorAll("[data-pattern]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+  }));
+  document.querySelectorAll("[data-metal]").forEach(button => button.addEventListener("click", () => {
+    metal=button.dataset.metal;
+    rebuildMetal();
+    document.querySelectorAll("[data-metal]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+  }));
+  const rotateInput=document.querySelector("#auto-rotate");
+  const swingInput=document.querySelector("#swing");
+  rotateInput.checked=!reducedMotion;
+  swingInput.checked=false;
+  controls.autoRotate=rotateInput.checked;
+  rotateInput.addEventListener("change",()=>controls.autoRotate=rotateInput.checked);
+  swingInput.addEventListener("change",()=>{ if(reducedMotion && swingInput.checked) swingInput.checked=false; });
+  const togglePanel=()=>panel.hidden=!panel.hidden;
+  document.addEventListener("keydown",event=>{
+    if ((event.ctrlKey||event.metaKey) && event.key.toLowerCase()==="v") { event.preventDefault(); togglePanel(); }
+    if (event.key==="Escape") panel.hidden=true;
+  });
+  document.querySelector("#close-panel").addEventListener("click",()=>panel.hidden=true);
+  renderer.domElement.addEventListener("contextmenu",event=>event.preventDefault());
+  let pressTimer=null, pressOrigin=null, longPressFired=false;
+  renderer.domElement.addEventListener("pointerdown",event=>{
+    if(event.pointerType!=="touch") return;
+    pressOrigin={x:event.clientX,y:event.clientY}; longPressFired=false;
+    clearTimeout(pressTimer);
+    pressTimer=setTimeout(()=>{if(pressOrigin){longPressFired=true;togglePanel();pressOrigin=null;}},550);
+  });
+  renderer.domElement.addEventListener("pointermove",event=>{
+    if(pressOrigin && Math.hypot(event.clientX-pressOrigin.x,event.clientY-pressOrigin.y)>10){clearTimeout(pressTimer);pressOrigin=null;}
+  });
+  ["pointerup","pointercancel","pointerleave"].forEach(type=>renderer.domElement.addEventListener(type,()=>{clearTimeout(pressTimer);pressOrigin=null;}));
+  document.querySelector("#load-track").addEventListener("click",()=>document.querySelector("#track-file").click());
+  document.querySelector("#track-file").addEventListener("change",event=>{
+    const file=event.target.files && event.target.files[0];
+    if(!file) return;
+    audio.src=URL.createObjectURL(file);
+    audio.load(); trackLoaded=true;
+    status.textContent=`Ready · ${file.name}`;
+    document.querySelector("#play-track").textContent="Play";
+  });
+  async function startAudio() {
+    if(!audioContext){
+      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+      if(!AudioContextClass) { status.textContent="Web Audio is not supported"; return false; }
+      audioContext=new AudioContextClass();
+      analyser=audioContext.createAnalyser();
+      analyser.fftSize=512; analyser.smoothingTimeConstant=.72;
+      audioData=new Uint8Array(analyser.frequencyBinCount);
+      audioSource=audioContext.createMediaElementSource(audio);
+      audioSource.connect(analyser); analyser.connect(audioContext.destination);
+    }
+    await audioContext.resume();
+    return true;
+  }
+  document.querySelector("#play-track").addEventListener("click",async()=>{
+    if(!trackLoaded){ status.textContent="Choose an audio file first"; return; }
+    try {
+      if(!audio.paused){audio.pause();document.querySelector("#play-track").textContent="Play";status.textContent="Paused";return;}
+      if(!await startAudio()) return;
+      await audio.play();
+      document.querySelector("#play-track").textContent="Pause"; status.textContent="Playing · live audio";
+    } catch(error) {
+      status.textContent=`Audio error · ${error.message}`;
+    }
+  });
+  audio.addEventListener("ended",()=>{document.querySelector("#play-track").textContent="Play";status.textContent="Track ended";});
+  audio.addEventListener("error",()=>{if(trackLoaded)status.textContent="Could not load this audio file";});
+  const clock=new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const elapsed=clock.getElapsedTime(), t=performance.now();
+    drawScreen(t);
+    controls.update();
+    if(swingInput.checked && !reducedMotion){
+      const sway=Math.sin(elapsed*1.35)*.045;
+      objects.pendant.pivot.rotation.z=sway*.5;
+      objects["bag-charm"].pivot.rotation.z=sway;
+      objects["bag-charm"].tassels.forEach((tassel,i)=>{
+        tassel.group.rotation.z=Math.sin(elapsed*1.7+tassel.phase)*.055;
+      });
+    } else {
+      objects.pendant.pivot.rotation.z=0;
+      objects["bag-charm"].pivot.rotation.z=0;
+      objects["bag-charm"].tassels.forEach(t=>t.group.rotation.z=0);
+    }
+    renderer.render(scene,camera);
+  }
+  animate();
+}
+</script>
+</body>
+</html>
