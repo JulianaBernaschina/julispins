@@ -117,6 +117,18 @@
       line-height: 1;
       box-shadow: 0 8px 28px rgba(58,50,43,.18);
     }
+    .source-connect {
+      width: 42px;
+      height: 42px;
+      border: 1px solid rgba(255,255,255,.7);
+      border-radius: 50%;
+      background: rgba(255,255,255,.88);
+      color: #514c47;
+      font-size: 18px;
+      box-shadow: 0 8px 28px rgba(58,50,43,.12);
+    }
+    .source-help { margin: 0 20px 20px; color: #8c857d; font-size: 12px; line-height: 1.5; }
+    .worker-field { padding: 0 20px 16px; }
     .gallery {
       position: relative;
       width: 100vw;
@@ -220,11 +232,7 @@
       z-index: 1;
       width: 54px;
       height: 54px;
-      border: 1px solid rgba(95,85,75,.16);
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #fff, #e6ddd1 72%);
       transform: translate(-50%, -50%) translateZ(0);
-      box-shadow: 0 9px 22px rgba(78,68,58,.16);
     }
     .sector-title {
       position: absolute;
@@ -520,6 +528,7 @@
         <option value="color">Color</option>
       </select>
     </label>
+    <button class="source-connect" id="open-worker-settings" type="button" aria-label="Conectar Worker" title="Conectar Worker">↗</button>
     <button class="map-add" id="open-upload" type="button" aria-label="Subir contenido">+</button>
   </div>
 
@@ -530,6 +539,21 @@
         <div class="dropzone-inner">
           <div class="drop-icon">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#77716b" stroke-width="1.8"><path d="M12 16V5M7 10l5-5 5 5"/><path d="M5 20h14"/></svg>
+          </div>
+          <div class="modal-backdrop" id="worker-modal">
+            <div class="modal" role="dialog" aria-modal="true" aria-labelledby="worker-title">
+              <div class="modal-head"><h2 id="worker-title">Conectar fotos y mensajes</h2><button class="close-button" id="close-worker-settings" type="button" aria-label="Cerrar">×</button></div>
+              <div class="field full worker-field">
+                <label for="worker-url">URL base de tu Worker</label>
+                <input id="worker-url" type="url" placeholder="https://tu-worker.tu-subdominio.workers.dev">
+              </div>
+              <p class="source-help">La página consultará /info y /latest cada 5 segundos. El Worker debe permitir CORS y devolver la foto como imagen. Cada foto nueva se guardará en esta galería de este navegador.</p>
+              <p class="source-help" id="worker-status" aria-live="polite"></p>
+              <div class="modal-footer">
+                <button class="secondary-button" id="disconnect-worker" type="button">Desconectar</button>
+                <button class="save-button" id="save-worker-settings" type="button">Conectar</button>
+              </div>
+            </div>
           </div>
           <strong>Arrastra tu contenido aquí</strong>
           <span>Imágenes y videos · hasta 25 MB</span>
@@ -574,6 +598,10 @@
     let sectorMode = "category";
     let galleryView = "nodes";
     let lightboxIndex = -1;
+    let workerUrl = (localStorage.getItem("juli-inspiration-worker-url") || "").replace(/\/+$/, "");
+    let workerTimer = null;
+    let workerRequestActive = false;
+    let workerErrorShown = false;
     const gallery = document.querySelector("#gallery");
     const empty = document.querySelector("#empty");
     const modal = document.querySelector("#modal");
@@ -587,6 +615,8 @@
     const lightbox = document.querySelector("#lightbox");
     const lightboxContent = document.querySelector("#lightbox-content");
     const lightboxCaption = document.querySelector("#lightbox-caption");
+    const workerModal = document.querySelector("#worker-modal");
+    const workerUrlInput = document.querySelector("#worker-url");
 
     categories.forEach(c => {
       const option = document.createElement("option");
@@ -693,6 +723,94 @@
       el.classList.add("show");
       clearTimeout(el._timer);
       el._timer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    async function pollWorker() {
+      if (!workerUrl || workerRequestActive) return;
+      workerRequestActive = true;
+      try {
+        if (!db) throw new Error("La base local no está disponible");
+        const infoResponse = await fetch(`${workerUrl}/info`, { cache: "no-store" });
+        if (!infoResponse.ok) throw new Error(`Worker /info respondió ${infoResponse.status}`);
+        const info = await infoResponse.json();
+        if (info.time === undefined || info.time === null || String(info.time).length > 100) {
+          throw new Error("La respuesta /info no contiene un time válido");
+        }
+        workerErrorShown = false;
+        document.querySelector("#worker-status").textContent = "Conectado · esperando fotos nuevas";
+
+        const id = `worker-${encodeURIComponent(String(info.time))}`;
+        if (uploads.some(item => item.id === id)) return;
+
+        const photoResponse = await fetch(`${workerUrl}/latest?t=${encodeURIComponent(String(info.time))}`, { cache: "no-store" });
+        if (!photoResponse.ok) throw new Error(`Worker /latest respondió ${photoResponse.status}`);
+        const blob = await photoResponse.blob();
+        if (!blob.type.startsWith("image/")) throw new Error("Worker /latest no devolvió una imagen");
+        if (blob.size > 25 * 1024 * 1024) throw new Error("La imagen recibida supera 25 MB");
+
+        const caption = typeof info.text === "string" ? info.text.trim() : "";
+        const item = {
+          id,
+          title: caption ? caption.slice(0, 60) : "Foto recibida",
+          category: inferCategory(caption),
+          note: "Recibido desde Worker",
+          text: caption,
+          type: "image",
+          color: await getDominantColor(blob),
+          createdAt: Date.now(),
+          src: URL.createObjectURL(blob)
+        };
+        await new Promise((resolve, reject) => {
+          const transaction = db.transaction("items", "readwrite");
+          transaction.objectStore("items").put({
+            id: item.id,
+            title: item.title,
+            category: item.category,
+            note: item.note,
+            text: item.text,
+            type: item.type,
+            color: item.color,
+            createdAt: item.createdAt,
+            blob
+          });
+          transaction.oncomplete = resolve;
+          transaction.onerror = () => reject(transaction.error || new Error("No se pudo guardar la foto"));
+          transaction.onabort = () => reject(transaction.error || new Error("Se canceló el guardado de la foto"));
+        });
+        uploads.unshift(item);
+        render();
+        document.querySelector("#worker-status").textContent = "Conectado · esperando fotos nuevas";
+        toast("Nueva foto agregada a la galería");
+      } catch (error) {
+        document.querySelector("#worker-status").textContent = `Error de conexión: ${error.message}`;
+        if (!workerErrorShown) toast(`No se pudo recibir la foto: ${error.message}`);
+        workerErrorShown = true;
+      } finally {
+        workerRequestActive = false;
+      }
+    }
+
+    function setWorkerConnection(url) {
+      try {
+        if (url) localStorage.setItem("juli-inspiration-worker-url", url);
+        else localStorage.removeItem("juli-inspiration-worker-url");
+      } catch (error) {
+        toast(`No se pudo guardar la conexión: ${error.message}`);
+        return false;
+      }
+      workerUrl = url;
+      if (workerTimer) clearInterval(workerTimer);
+      workerTimer = null;
+      workerErrorShown = false;
+      const status = document.querySelector("#worker-status");
+      if (workerUrl) {
+        status.textContent = "Conectando…";
+        pollWorker();
+        workerTimer = setInterval(pollWorker, 5000);
+      } else {
+        status.textContent = "Worker desconectado";
+      }
+      return true;
     }
 
     async function setFiles(files) {
@@ -989,6 +1107,34 @@
     gallery.addEventListener("pointercancel", endDrag);
 
     document.querySelector("#open-upload").addEventListener("click", openModal);
+    document.querySelector("#open-worker-settings").addEventListener("click", () => {
+      workerUrlInput.value = workerUrl;
+      document.querySelector("#worker-status").textContent = workerUrl ? "Conectando o esperando una foto nueva…" : "Worker desconectado";
+      workerModal.classList.add("open");
+    });
+    document.querySelector("#close-worker-settings").addEventListener("click", () => workerModal.classList.remove("open"));
+    workerModal.addEventListener("click", event => {
+      if (event.target === workerModal) workerModal.classList.remove("open");
+    });
+    document.querySelector("#save-worker-settings").addEventListener("click", () => {
+      const value = workerUrlInput.value.trim().replace(/\/+$/, "");
+      if (value) {
+        try {
+          const parsed = new URL(value);
+          if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error("invalid URL");
+        } catch (_) {
+          toast("Ingresa una URL https válida para tu Worker");
+          return;
+        }
+      }
+      setWorkerConnection(value);
+      workerModal.classList.remove("open");
+    });
+    document.querySelector("#disconnect-worker").addEventListener("click", () => {
+      setWorkerConnection("");
+      workerUrlInput.value = "";
+      workerModal.classList.remove("open");
+    });
     document.querySelector("#sector-mode").addEventListener("change", event => {
       sectorMode = event.target.value;
       render();
@@ -1089,13 +1235,22 @@
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && lightbox.classList.contains("open")) closeLightbox();
       else if (event.key === "Escape" && modal.classList.contains("open")) closeModal();
+      else if (event.key === "Escape" && workerModal.classList.contains("open")) workerModal.classList.remove("open");
       else if (lightbox.classList.contains("open") && event.key === "ArrowRight" && uploads.length > 1) {
         showLightbox((lightboxIndex + 1) % uploads.length);
       } else if (lightbox.classList.contains("open") && event.key === "ArrowLeft" && uploads.length > 1) {
         showLightbox((lightboxIndex - 1 + uploads.length) % uploads.length);
       }
     });
-    loadUploads();
+    loadUploads().then(() => {
+      if (workerUrl) {
+        document.querySelector("#worker-status").textContent = "Conectando o esperando una foto nueva…";
+        pollWorker();
+        workerTimer = setInterval(pollWorker, 5000);
+      } else {
+        document.querySelector("#worker-status").textContent = "Worker desconectado";
+      }
+    });
   })();
   </script>
 </body>
